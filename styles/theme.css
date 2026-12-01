@@ -120,6 +120,15 @@ textarea {
 	}
 }
 
+/* offensive/js/stickymeta.js keeps only the comments near the bottom of the
+	scroll box sticky: safari slows down with one sticky element per comment.
+	relative, not static, so the ::before below stays put. the ids outrank
+	oldskool.css's phone bottom offset, which would shift a relative line. */
+:is(#commentList, #qc_commentrows)[data-sticky-meta] .entry:not([data-near-bottom]) .comment_meta {
+	position: relative;
+	bottom: auto;
+}
+
 /* while the author line is stuck, a soft shadow along its top edge separates
 	it from the comment text sliding under it. the ::before spans the .entry's
 	10px side padding too. browsers without scroll-state queries (firefox and

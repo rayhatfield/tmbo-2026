@@ -81,6 +81,7 @@
 	function head() {
 		JS::add("/offensive/js/subscriptions.js");
 		JS::add("/offensive/js/favico.js");
+		JS::add("/offensive/js/stickymeta.js");
 	}
 
 	function head_post_js() {
