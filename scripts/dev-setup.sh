@@ -49,6 +49,14 @@ else
     echo "Auth secrets already exist, skipping generation."
 fi
 
+# The VAPID key for Web Push mention notifications (see MENTION NOTIFICATIONS in
+# DEPLOYING). Added on its own so existing checkouts get one without losing
+# their auth secrets. It signs push messages, so it's a secret too.
+if ! grep -q '^vapid_private_key' "$CONFIG_GENERATED"; then
+    echo "Generating Web Push key..."
+    echo "vapid_private_key = \"$(openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 | tr -d '\n')\"" >> "$CONFIG_GENERATED"
+fi
+
 # On Linux, run PHP-FPM as the user who owns this checkout.
 #
 # The php image runs FPM as www-data (uid 33), but the bind-mounted files belong

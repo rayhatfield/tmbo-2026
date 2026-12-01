@@ -1,5 +1,5 @@
 <?php
-/* sends mention notifications: one email to each user who turned them on, has
+/* sends mention notifications: one to each user who turned them on, has
  * mentions they haven't been told about or read yet, and hasn't had one in the
  * last day. see offensive/assets/mentionNotify.inc.
  *
@@ -25,6 +25,7 @@ require("admin/mysqlConnectionInfo.inc");
 $link = openDbConnection();
 require("offensive/assets/validationFunctions.inc");
 require("offensive/assets/mentionNotify.inc");
+require("offensive/assets/webPush.inc");
 
 function query($sql)
 {
@@ -37,12 +38,12 @@ function query($sql)
 }
 
 $interval = MENTION_NOTIFY_INTERVAL;
-$due = query("SELECT n.userid, n.last_commentid, n.last_sent, u.username, u.email,
+$due = query("SELECT n.userid, n.last_commentid, n.last_sent, n.email AS want_email, u.username, u.email,
                      MAX(m.commentid) AS newest
               FROM offensive_mention_notify n
               JOIN users u ON u.userid = n.userid AND u.account_status IN ('normal', 'admin')
               JOIN offensive_mentions m ON m.userid = n.userid AND m.commentid > n.last_commentid
-              WHERE n.email = 1
+              WHERE (n.email = 1 OR EXISTS (SELECT 1 FROM offensive_push_subscriptions p WHERE p.userid = n.userid))
                 AND (n.last_sent IS NULL OR n.last_sent <= NOW() - INTERVAL $interval)
               GROUP BY n.userid");
 
@@ -66,8 +67,14 @@ while($user = mysqli_fetch_assoc($due)) {
 	$mentions = array();
 	while($row = mysqli_fetch_assoc($result)) $mentions[] = $row;
 
-	$address = $user["email"];
-	if(count($mentions) == 0 || !isValidEmailFormat($address)) {
+	$address = $user["want_email"] && isValidEmailFormat($user["email"]) ? $user["email"] : null;
+	$subscriptions = array();
+	if(webPushEnabled()) {
+		$result = query("SELECT id, endpoint, p256dh, auth FROM offensive_push_subscriptions WHERE userid = $userid");
+		while($row = mysqli_fetch_assoc($result)) $subscriptions[] = $row;
+	}
+
+	if(count($mentions) == 0 || (!$address && count($subscriptions) == 0)) {
 		// nothing to send, or nowhere to send it. move past these mentions
 		// without counting it as the day's notification.
 		query("UPDATE offensive_mention_notify SET last_commentid = $newest
@@ -82,9 +89,34 @@ while($user = mysqli_fetch_assoc($due)) {
 	         AND (last_sent IS NULL OR last_sent <= NOW() - INTERVAL $interval)");
 	if(mysqli_affected_rows($link) != 1) continue;
 
-	if(!mentionSendEmail($address, $user["username"], array_slice($mentions, 0, MENTION_NOTIFY_LIST),
-	                     count($mentions), $userid)) {
-		fwrite(STDERR, "mail() refused the mention email for user $userid\n");
+	// the same notification on every channel the user turned on. it counts
+	// as sent if any of them took it.
+	$delivered = false;
+	if($address) {
+		if(mentionSendEmail($address, $user["username"], array_slice($mentions, 0, MENTION_NOTIFY_LIST),
+		                    count($mentions), $userid)) {
+			$delivered = true;
+		} else {
+			fwrite(STDERR, "mail() refused the mention email for user $userid\n");
+		}
+	}
+	if(count($subscriptions) > 0) {
+		$payload = mentionPushPayload($mentions, count($mentions));
+		foreach($subscriptions as $sub) {
+			$status = webPushSend($sub["endpoint"], $sub["p256dh"], $sub["auth"], $payload);
+			if($status >= 200 && $status < 300) {
+				$delivered = true;
+			} else if($status == 404 || $status == 410) {
+				// unsubscribed, expired, or the browser's gone
+				query("DELETE FROM offensive_push_subscriptions WHERE id = ".(int)$sub["id"]);
+			} else {
+				fwrite(STDERR, "push to subscription {$sub['id']} of user $userid failed".
+				               ($status ? " with HTTP $status" : "")."\n");
+			}
+		}
+	}
+
+	if(!$delivered) {
 		// put it back so the next run tries again
 		$lastSent = $user["last_sent"] === null ? "NULL" : "'".sqlEscape($user["last_sent"])."'";
 		query("UPDATE offensive_mention_notify SET last_commentid = $last, last_sent = $lastSent

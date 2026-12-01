@@ -8,7 +8,10 @@
  * that wait until the day is up and go out together. a mention read on the site
  * before then is gone from offensive_mentions, so it's never sent.
  *
- * state is in offensive_mention_notify (admin/database/2026-12-01.sql). */
+ * state is in offensive_mention_notify (admin/database/2026-12-01.sql), and
+ * push subscriptions in offensive_push_subscriptions (2026-12-01b.sql). a user
+ * with both channels on gets the same notification by email and on each
+ * subscribed browser, at the same time: that counts as the day's one. */
 
 require_once("offensive/assets/functions.inc");
 
@@ -26,20 +29,36 @@ function mentionNotifySettings($userid)
 	return $row ? $row : array("userid" => $userid, "email" => 0, "last_commentid" => 0, "last_sent" => null);
 }
 
-/* turns email notifications on or off for $userid.
- *
- * turning them on starts from the user's newest mention, so mentions from
- * before they asked aren't sent. they're still listed as unread on the site. */
+/* is any channel on for $userid? */
+function mentionNotifyOn($userid)
+{
+	$userid = (int)$userid;
+	$row = mysqli_fetch_row(tmbo_query("SELECT (SELECT email FROM offensive_mention_notify WHERE userid = $userid)
+	                                         OR EXISTS (SELECT 1 FROM offensive_push_subscriptions WHERE userid = $userid)"));
+	return (bool)$row[0];
+}
+
+/* call before turning a channel on. when none was on, notifications start from
+ * the user's newest mention, so mentions from before they asked aren't sent.
+ * they're still listed as unread on the site. */
+function mentionNotifyStart($userid)
+{
+	if(TMBO::readonly() || mentionNotifyOn($userid)) return;
+	$userid = (int)$userid;
+	tmbo_query("INSERT INTO offensive_mention_notify (userid, last_commentid)
+	            SELECT $userid, COALESCE(MAX(commentid), 0) FROM offensive_mentions WHERE userid = $userid
+	            ON DUPLICATE KEY UPDATE last_commentid = VALUES(last_commentid)");
+}
+
+/* turns email notifications on or off for $userid */
 function mentionNotifySetEmail($userid, $on)
 {
 	if(TMBO::readonly()) return;
+	if($on) mentionNotifyStart($userid);
 	$userid = (int)$userid;
 	$on = $on ? 1 : 0;
-	tmbo_query("INSERT INTO offensive_mention_notify (userid, email, last_commentid)
-	            SELECT $userid, $on, COALESCE(MAX(commentid), 0) FROM offensive_mentions WHERE userid = $userid
-	            ON DUPLICATE KEY UPDATE
-	              last_commentid = IF($on AND NOT email, VALUES(last_commentid), last_commentid),
-	              email = VALUES(email)");
+	tmbo_query("INSERT INTO offensive_mention_notify (userid, email) VALUES ($userid, $on)
+	            ON DUPLICATE KEY UPDATE email = VALUES(email)");
 }
 
 /* the code in an email's unsubscribe link. it never expires, since people
@@ -93,6 +112,26 @@ function mentionEmail($username, $mentions, $total, $userid)
 	$body .= "Or stop these emails for $username with one click:\n".mentionUnsubscribeLink($userid)."\n";
 
 	return array($subject, $body);
+}
+
+/* the Web Push message for a user's unread mentions, as JSON for
+ * offensive/serviceworker.js. the link is relative, so it opens on whichever
+ * host the browser subscribed from. */
+function mentionPushPayload($mentions, $total)
+{
+	$first = $mentions[0];
+	if($total == 1) {
+		$title = $first["commenter"]." mentioned you";
+		$body = "in \"".$first["filename"]."\": ".mentionExcerpt($first["comment"], 120);
+	} else {
+		$names = array_unique(array_column($mentions, "commenter"));
+		$title = "$total new mentions";
+		$body = "from ".implode(", ", array_slice($names, 0, 3)).(count($names) > 3 ? " and others" : "");
+	}
+	return json_encode(array(
+		"title" => $title,
+		"body" => $body,
+		"url" => "/offensive/?c=comments&fileid=".$first["fileid"]."#".$first["commentid"]));
 }
 
 /* sends $userid's email. false if mail() refused it. */

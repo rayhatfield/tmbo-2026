@@ -489,7 +489,7 @@ MENTION NOTIFICATIONS
 ###############################################################################
 
 Users can ask, on the settings page, to hear about new @mentions while they're
-away. admin/mentionNotify.php sends them from cron, never while a comment is
+away, by email and by Web Push. admin/mentionNotify.php sends them from cron, never while a comment is
 being posted. A user gets at most one notification a day: the first mention
 after a quiet day goes out on the next run, and later ones wait until the day is
 up and go out together. Mentions read on the site first are never sent. The
@@ -519,10 +519,46 @@ List-Unsubscribe-Post headers, which Gmail and Yahoo expect from anyone sending
 regularly, and a link that turns them off without logging in
 (offensive/mentionUnsubscribe.php).
 
+Push notifications. Browsers that support Web Push (desktop Chrome, Firefox,
+Edge and Safari, and Android) also get a "push notifications on this device"
+checkbox. The notification goes to every channel a user turned on at once, and
+counts as the day's one. Browsers' push services (Google, Mozilla, Apple) relay
+the messages for free; each is an HTTPS POST from the cron job, so the host needs
+outbound HTTPS, which it already has for link previews. iPhone and iPad aren't
+covered: iOS only offers push to sites installed to the home screen with a web
+app manifest, which this site doesn't have.
+
+Push needs its own migration, after the one above:
+
+    mysql -u <user> -p <database> < admin/database/2026-12-01b.sql
+
+and a key in admin/.config, a P-256 private key as one line of base64 DER:
+
+    echo "vapid_private_key = \"$(openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 -w0)\"" >> admin/.config
+
+Without the key, push is off: the settings page doesn't offer it and the job
+sends only email. The key signs every push message and browsers subscribe to
+it, so treat it like the other secrets. Sandbox and prod must use the SAME key if
+both serve the settings page: a subscription made on one host only accepts
+messages signed with that host's key. Changing the key strands every existing
+subscription. The job logs each failed send, and push services answer 403 for a
+key mismatch. Delete them all to start over:
+
+    DELETE FROM offensive_push_subscriptions;
+
+The job deletes subscriptions the push service says are gone (404 or 410), so
+the table cleans itself as people clear browsers and revoke permission.
+
 Turning it off. Take the line out of the crontab. Nothing else sends, and the
-settings page keeps saving choices for when it comes back.
+settings page keeps saving choices for when it comes back. To turn off only
+push, remove vapid_private_key from admin/.config.
 
 Backing it out completely. Take the line out of the crontab, roll the code back,
-then drop the table, which only holds these settings:
+then drop the tables, which only hold these settings:
 
+    DROP TABLE offensive_push_subscriptions;
     DROP TABLE offensive_mention_notify;
+
+Browsers keep the service worker (offensive/serviceworker.js) registered after a
+rollback. It does nothing without messages and handles no page loads, so it's
+harmless, and a browser drops it once the file 404s.

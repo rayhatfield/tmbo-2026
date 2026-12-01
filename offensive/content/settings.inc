@@ -12,6 +12,7 @@
 	require_once("offensive/assets/passwordChange.inc");
 
 	require_once("offensive/assets/mentionNotify.inc");
+	require_once("offensive/assets/webPush.inc");
 
 	function start()
 	{
@@ -128,6 +129,7 @@
 	function head()
 	{
 		JS::add("/offensive/js/settings.js");
+		if(webPushEnabled()) JS::add("/offensive/js/pushNotifications.js");
 	}
 
 	function body()
@@ -235,6 +237,14 @@
 			<label><input type="checkbox" name="mention_email" value="1"<?= $mentionNotify['email'] ? " checked" : "" ?><?= $canEmail ? "" : " disabled" ?>/> email me<?= $canEmail ? " at ".htmlEscape(me()->email()) : " (add an email address below first)" ?></label>
 			<input type="submit" value="save"/>
 		</form>
+		<?php if(webPushEnabled()) {
+			// pushNotifications.js shows this where the browser can do push, and
+			// saves the change as soon as it's made ?>
+			<p id="push_row" hidden>
+				<label><input type="checkbox" id="push_device" disabled data-key="<?= htmlEscape(webPushPublicKey()) ?>" data-csrf="<?= htmlEscape(csrfToken()) ?>"/> push notifications on this device</label>
+				<br/><span id="push_status" role="status" hidden></span>
+			</p>
+		<?php } ?>
 	</div>
 
 	<div class="heading">email address:</div>
