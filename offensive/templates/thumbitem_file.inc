@@ -22,6 +22,7 @@ if(!defined("TMBO") || !isset($upload)) {
 						 if ($upload->is_bad()) echo "bad ";
 						 ?>"
 						 src="<?= $upload->largeThumbURL() ?>"
+						 loading="lazy"
 						 alt="">
 				<?php if($upload->type() == "avatar") { /* a yearbook photo's title is whose it is */ ?>
 				<span><?= htmlEscape($upload->uploader()->username()) ?></span>
