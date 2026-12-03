@@ -68,48 +68,85 @@ function mentionExcerpt($text, $max)
 	return rtrim(mb_substr($text, 0, $max - 1, "UTF-8"))."…";
 }
 
+/* $text quoted for a plain-text email: wrapped at 72 columns with "> " before
+ * each line, the way mail clients quote. wordwrap() only breaks at spaces, so
+ * it can't split a UTF-8 character. */
+function mentionQuote($text)
+{
+	return "> ".str_replace("\n", "\n> ", wordwrap($text, 70, "\n"));
+}
+
 /* the email for a user's unread mentions. $mentions is rows of commentid, fileid,
  * comment, commenter and filename, oldest first; $total counts all of them.
- * returns array(subject, body). */
+ * returns array(subject, plain text body, html body). both bodies say the same
+ * thing: the text one for clients that don't show html. in each, the excerpt is
+ * quoted (a "> " block, a <blockquote>) so it reads as the commenter's words
+ * rather than the email's. */
 function mentionEmail($username, $mentions, $total, $userid)
 {
 	$subject = $total == 1
 		? $mentions[0]["commenter"]." mentioned you on [this might be offensive]"
 		: "$total new mentions on [this might be offensive]";
+	$settings = MENTION_NOTIFY_SITE."/offensive/?c=settings";
+	$unsubscribe = mentionUnsubscribeLink($userid);
 
-	$body = "";
+	$text = "";
+	$html = "";
 	foreach($mentions as $m) {
-		$body .= $m["commenter"]." mentioned you in \"".$m["filename"]."\":\n\n";
-		$body .= "  ".mentionExcerpt($m["comment"], 200)."\n";
-		$body .= "  ".MENTION_NOTIFY_SITE."/offensive/?c=comments&fileid=".$m["fileid"]."#".$m["commentid"]."\n\n\n";
+		$excerpt = mentionExcerpt($m["comment"], 200);
+		$link = MENTION_NOTIFY_SITE."/offensive/?c=comments&fileid=".$m["fileid"]."#".$m["commentid"];
+
+		$text .= $m["commenter"]." mentioned you in \"".$m["filename"]."\":\n\n";
+		$text .= mentionQuote($excerpt)."\n\n";
+		$text .= "See it in the thread:\n$link\n\n\n";
+
+		$html .= "<p style=\"margin:0 0 12px\"><b>".htmlEscape($m["commenter"])."</b> mentioned you in ".
+		         "&ldquo;".htmlEscape($m["filename"])."&rdquo;:</p>\n";
+		$html .= "<blockquote style=\"margin:0 0 12px;padding:4px 0 4px 12px;border-left:3px solid #9999cc;color:#333333\">".
+		         htmlEscape($excerpt)."</blockquote>\n";
+		$html .= "<p style=\"margin:0 0 32px\"><a href=\"".htmlEscape($link)."\">see it in the thread</a></p>\n";
 	}
 	if($total > count($mentions)) {
-		$body .= "...and ".($total - count($mentions))." more. They're all in your unread comments.\n\n";
+		$more = "...and ".($total - count($mentions))." more. They're all in your unread comments.";
+		$text .= "$more\n\n";
+		$html .= "<p style=\"margin:0 0 32px\">".htmlEscape($more)."</p>\n";
 	}
 
-	$body .= "-- \n";
-	$body .= "You get at most one of these a day, and only for mentions you haven't read yet. ";
-	$body .= "Change that in your settings:\n".MENTION_NOTIFY_SITE."/offensive/?c=settings\n\n";
-	$body .= "Or stop these emails for $username with one click:\n".mentionUnsubscribeLink($userid)."\n";
+	$footer = "You get at most one of these a day, and only for mentions you haven't read yet.";
+	$text .= "-- \n";
+	$text .= "$footer Change that in your settings:\n$settings\n\n";
+	$text .= "Or stop these emails for $username with one click:\n$unsubscribe\n";
 
-	return array($subject, $body);
+	$html .= "<p style=\"margin:0;padding-top:12px;border-top:1px solid #cccccc;font-size:12px;color:#666666\">".
+	         "$footer <a href=\"".htmlEscape($settings)."\">Change that in your settings</a>, or ".
+	         "<a href=\"".htmlEscape($unsubscribe)."\">stop these emails for ".htmlEscape($username)."</a>.</p>\n";
+	$html = "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head>\n".
+	        "<body style=\"font-family:Verdana,Arial,sans-serif;font-size:14px;line-height:1.4\">\n$html</body></html>\n";
+
+	return array($subject, $text, $html);
 }
 
-/* sends $userid's email. false if mail() refused it. */
+/* sends $userid's email, as multipart/alternative with the text body first.
+ * false if mail() refused it. */
 function mentionSendEmail($address, $username, $mentions, $total, $userid)
 {
-	list($subject, $body) = mentionEmail($username, $mentions, $total, $userid);
+	list($subject, $text, $html) = mentionEmail($username, $mentions, $total, $userid);
 	$unsubscribe = mentionUnsubscribeLink($userid);
+	$boundary = "tmbo-".bin2hex(random_bytes(12));
 	$headers = array(
 		"From" => "offensive@thismight.be (this might be offensive)",
-		"Content-Type" => "text/plain; charset=UTF-8",
-		"Content-Transfer-Encoding" => "8bit",
+		"MIME-Version" => "1.0",
+		"Content-Type" => "multipart/alternative; boundary=\"$boundary\"",
 		// RFC 8058 one-click unsubscribe: mail clients POST to the link.
 		"List-Unsubscribe" => "<$unsubscribe>",
 		"List-Unsubscribe-Post" => "List-Unsubscribe=One-Click",
 		// keeps vacation replies away
 		"Auto-Submitted" => "auto-generated",
 	);
+	$part = "Content-Type: %s; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n\n%s\n";
+	$body = "--$boundary\n".sprintf($part, "text/plain", $text).
+	        "--$boundary\n".sprintf($part, "text/html", $html).
+	        "--$boundary--\n";
 	return mail($address, mb_encode_mimeheader($subject, "UTF-8", "Q"), $body, $headers);
 }
 
