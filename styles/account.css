@@ -21,9 +21,15 @@ main {
 		margin: 0;
 	}
 
-	/* the error or status line above the fields */
-	[role="status"] {
+	/* the error line above the fields, lined up with the inputs */
+	form.fieldform > [role="status"] {
+		grid-column: 2;
 		font-weight: bold;
+		color: var(--link-accent);
+
+		a {
+			color: inherit;
+		}
 	}
 }
 
@@ -65,7 +71,7 @@ form.fieldform > label:has(> [type="checkbox"]) {
 	form.fieldform {
 		grid-template-columns: minmax(0, 1fr);
 
-		> label, > [type="submit"], > small, > label:has(> [type="checkbox"]) {
+		> label, > [type="submit"], > small, > label:has(> [type="checkbox"]), > [role="status"] {
 			grid-column: 1;
 			justify-self: start;
 		}
