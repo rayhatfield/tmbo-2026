@@ -50,10 +50,11 @@
 			width: 100%;
 		}
 
+		/* the count and sort line, set like the contributions page's
+		   "sort by:" line (#commands in grid.css) */
 		p {
 			margin: var(--spacing-xs) 0 0;
-			color: var(--color-brand-medium);
-			font-size: smaller;
+			font-weight: bold;
 		}
 	}
 

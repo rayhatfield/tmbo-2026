@@ -85,9 +85,9 @@
 				<section class="maxxerlist" aria-label="maxxers on the map">
 					<header>
 						<input type="search" placeholder="find a maxxer" aria-label="find a maxxer" hidden>
-						<p><?= count($maxxers) ?> maxxers seen this year<?php if($mine) { ?>. sort:
-							<?= $near ? '<a href="'.$map.'">name</a>' : '<b>name</b>' ?> ·
-							<?= $near ? '<b>near me</b>' : '<a href="'.$map.'&amp;sort=near">near me</a>' ?><?php } ?></p>
+						<p><?= count($maxxers) ?> maxxers seen this year<?php if($mine) { ?>. sort by:
+							<?= $near ? '<a href="'.$map.'">name</a>' : '<strong>name</strong>' ?> ·
+							<?= $near ? '<strong>near me</strong>' : '<a href="'.$map.'&amp;sort=near">near me</a>' ?><?php } ?></p>
 					</header>
 					<ol>
 <?php foreach($maxxers as $loc) {
