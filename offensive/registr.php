@@ -147,37 +147,32 @@
 <body>
 
 <main>
-	<div class="contentbox">
-		<div class="heading">create an account</div>
-		<div class="bluebox">
-			<?php if( ! $accountCreated ) { ?>
-				<form class="fieldform" name="newaccount" action="<?= $_SERVER['SCRIPT_NAME'] ?>" method="post">
-					<?php if( $message != null ) { ?>
-						<p role="status"><?= $message->message ?></p>
-					<?php } ?>
-					<label for="howsername">desired username:</label>
-					<input type="text" name="howsername" id="howsername" value="<?= htmlEscape($username) ?>" autocomplete="username" autocapitalize="none" required/>
-					<label for="password">password:</label>
-					<input type="password" name="password" id="password" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" aria-describedby="password_rule" required/>
-					<label for="password2">repeat password:</label>
-					<input type="password" name="password2" id="password2" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" aria-describedby="password_rule" required/>
-					<?php if( $message == null || !isPasswordRuleError( $message->message ) ) { ?>
-						<small id="password_rule"><?= htmlEscape(passwordRequirement()) ?></small>
-					<?php } ?>
-					<label for="email">email:</label>
-					<input type="email" name="email" id="email" value="<?= htmlEscape(isset($_POST['email']) ? $_POST['email'] : "") ?>" autocomplete="email" required/>
-					<label for="referralcode">referral code<?= $openRegistration ? " (if you have one)" : "" ?>:</label>
-					<input type="text" name="referralcode" id="referralcode" value="<?= htmlEscape($referralcode) ?>" autocapitalize="none"<?= $openRegistration ? "" : " required" ?>/>
-					<input type="submit" value="register"/>
-				</form>
-			<?php } else { ?>
-				<p>
-					Thanks for registering!<br/>
-					An email has been sent to you with instructions on how to activate your account.
-				</p>
+	<?php if( ! $accountCreated ) { ?>
+		<form class="fieldform" name="newaccount" action="<?= $_SERVER['SCRIPT_NAME'] ?>" method="post">
+			<?php if( $message != null ) { ?>
+				<p role="status"><?= $message->message ?></p>
 			<?php } ?>
-		</div>
-	</div>
+			<label for="howsername">desired username:</label>
+			<input type="text" name="howsername" id="howsername" value="<?= htmlEscape($username) ?>" autocomplete="username" autocapitalize="none" required/>
+			<label for="password">password:</label>
+			<input type="password" name="password" id="password" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" aria-describedby="password_rule" required/>
+			<label for="password2">repeat password:</label>
+			<input type="password" name="password2" id="password2" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" aria-describedby="password_rule" required/>
+			<?php if( $message == null || !isPasswordRuleError( $message->message ) ) { ?>
+				<small id="password_rule"><?= htmlEscape(passwordRequirement()) ?></small>
+			<?php } ?>
+			<label for="email">email:</label>
+			<input type="email" name="email" id="email" value="<?= htmlEscape(isset($_POST['email']) ? $_POST['email'] : "") ?>" autocomplete="email" required/>
+			<label for="referralcode">referral code<?= $openRegistration ? " (if you have one)" : "" ?>:</label>
+			<input type="text" name="referralcode" id="referralcode" value="<?= htmlEscape($referralcode) ?>" autocapitalize="none"<?= $openRegistration ? "" : " required" ?>/>
+			<input type="submit" value="register"/>
+		</form>
+	<?php } else { ?>
+		<p>
+			Thanks for registering!<br/>
+			An email has been sent to you with instructions on how to activate your account.
+		</p>
+	<?php } ?>
 </main>
 
 <div class="textlinks">

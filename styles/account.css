@@ -1,13 +1,21 @@
-/* the logged-out pages (logn.php, registr.php): one contentbox in the middle
-   of the page, on top of theme.css and oldskool.css. */
+/* the logged-out pages (logn.php, registr.php), on top of theme.css and
+   oldskool.css. outside the site is a sparse white page, so it doesn't look
+   like being inside: the site's type, but none of its color or boxes. */
+
+body {
+	background: white;
+	color: var(--color-brand);
+}
+
+a:link, a:visited, .textlinks a {
+	color: var(--color-brand);
+}
 
 main {
+	width: fit-content;
 	max-width: 36em;
 	margin: 15vh auto var(--spacing-xl);
-
-	.bluebox {
-		font-size: 1.1rem;
-	}
+	font-size: 1.1rem;
 
 	p {
 		margin: 0;
@@ -49,7 +57,9 @@ form.fieldform > label:has(> [type="checkbox"]) {
    at 16px so iOS doesn't zoom in when one is focused. */
 @media (width < 800px) {
 	main {
+		width: auto;
 		margin-top: var(--spacing-xl);
+		padding-inline: var(--spacing);
 	}
 
 	form.fieldform {
