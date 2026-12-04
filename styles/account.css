@@ -27,6 +27,10 @@ main {
 		font-weight: bold;
 		color: var(--link-accent);
 
+		@media (width < 800px) {
+			grid-column: 1;
+		}
+
 		a {
 			color: inherit;
 		}
@@ -71,7 +75,7 @@ form.fieldform > label:has(> [type="checkbox"]) {
 	form.fieldform {
 		grid-template-columns: minmax(0, 1fr);
 
-		> label, > [type="submit"], > small, > label:has(> [type="checkbox"]), > [role="status"] {
+		> label, > [type="submit"], > small, > label:has(> [type="checkbox"]) {
 			grid-column: 1;
 			justify-self: start;
 		}
