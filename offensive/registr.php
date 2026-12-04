@@ -15,6 +15,8 @@
 	require_once( "offensive/assets/activationFunctions.inc" );
 	require_once( "offensive/assets/validationFunctions.inc" );	
 	require_once( "offensive/classes/statusMessage.inc" );
+	require_once( "offensive/assets/classes.inc" );
+	require_once( "offensive/classes/assets.inc" );
 
 	$message = null;
 	$username = isset($_POST['howsername']) ? trim( $_POST['howsername'] ) : "";
@@ -22,6 +24,7 @@
 	$password2 = passwordInput( isset($_POST['password2']) ? $_POST['password2'] : "" );
 	$referralcode = isset($_POST['referralcode']) ? trim( $_POST['referralcode'] ) : "";
 	
+	$openRegistration = isOpenRegistration();
 	$accountCreated = false;
 	if( $username != "" ) {		
 		$message = handleAccountRequest();
@@ -129,114 +132,70 @@
 	}
 
 ?>
-
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
-        "http://www.w3.org/TR/1999/REC-html401-19991224/loose.dtd">
+<!DOCTYPE html>
 <html>
 <head>
-	<title></title>
+	<title><?= $_SERVER['HTTP_HOST'] ?> : create an account</title>
 	<?php include 'includes/meta.inc'; ?>
-	<meta name="generator" content="BBEdit 6.0.2">
-
-	<link rel="stylesheet" type="text/css" href="/includes/style.css">
-	<link rel="stylesheet" type="text/css" href="/styles/sparse.css"/>
-
-	<script language="javascript">
-		function setFocus() {
-			if( document.forms[0] ) {
-				document.forms[0].elements[0].focus();
-			}
-		}
-		
-		function checkPasswords() {
-			if( document.forms["newaccount"].password.value != document.forms["newaccount"].password2.value ) {
-				alert( "Password fields do not match." );
-				document.forms["newaccount"].password.value = "";
-				document.forms["newaccount"].password2.value = "";
-				document.forms["newaccount"].password.focus();
-				return false;
-			} else {
-				return true;
-			}
-		}
-	</script>
-	
-	
-	
+	<?php
+		CSS::add("/styles/theme.css");
+		CSS::add("/styles/oldskool.css");
+		CSS::add("/styles/account.css");
+		CSS::emit();
+	?>
 </head>
-
-
-
 <body>
 
-
-<table border="0" cellpadding="0" cellspacing="0" height="400" width="100%">
-	<tr>
-		<td valign="center" height="100%" align="center">
-
-			<p>
-
+<main>
+	<div class="contentbox">
+		<div class="heading">create an account</div>
+		<div class="bluebox">
 			<?php if( ! $accountCreated ) { ?>
-				<span class="small" >
-					<div style="max-width:400px;margin-bottom:12px;"><?= $message != null ? $message->message : "" ?></div>
-					<form name="newaccount" action="<?php echo $_SERVER['SCRIPT_NAME']?>" method="post" onSubmit="return checkPasswords()" method="post">
-						<table>
-							<tr>
-								<td class="label">desired username:</td>
-								<td><input type="text" name="howsername" size="20" value="<?php echo htmlEscape($username)?>"/></td>
-							</tr>
-							<tr>
-								<td class="label">password:</td>
-								<td><input type="password" name="password" size="20" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" aria-describedby="password_rule" required/></td>
-							</tr>
-							<tr>
-								<td class="label">repeat password:</td>
-								<td><input type="password" name="password2" size="20" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" aria-describedby="password_rule" required/></td>
-							</tr>
-							<?php if( $message == null || !isPasswordRuleError( $message->message ) ) { ?>
-							<tr>
-								<td></td>
-								<td id="password_rule"><?= htmlEscape(passwordRequirement()) ?></td>
-							</tr>
-							<?php } ?>
-							<tr>
-								<td class="label">email:</td>
-								<td><input type="text" name="email" size="20" value="<?= isset($email) ? $email : "" ?>"/></td>
-							</tr>
-							<tr>
-								<td class="label">referral code<?= isOpenRegistration() ? " (if you have one)" : "" ?>:</td>
-								<td><input type="text" name="referralcode" size="20" value="<?php echo htmlEscape($referralcode)?>"/></td>
-							</tr>
-							<tr>
-								<td colspan="2" class="submitcell">
-									<input type="submit" class="button" value="register"/>
-								</td>
-							</tr>
-						</table>
-					</form>
-				</span>
-			<?php
-				}
-				else {
-			?>
-				<div class="normal">
+				<form class="fieldform" name="newaccount" action="<?= $_SERVER['SCRIPT_NAME'] ?>" method="post">
+					<?php if( $message != null ) { ?>
+						<p role="status"><?= $message->message ?></p>
+					<?php } ?>
+					<label for="howsername">desired username:</label>
+					<input type="text" name="howsername" id="howsername" value="<?= htmlEscape($username) ?>" autocomplete="username" autocapitalize="none" required/>
+					<label for="password">password:</label>
+					<input type="password" name="password" id="password" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" aria-describedby="password_rule" required/>
+					<label for="password2">repeat password:</label>
+					<input type="password" name="password2" id="password2" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" aria-describedby="password_rule" required/>
+					<?php if( $message == null || !isPasswordRuleError( $message->message ) ) { ?>
+						<small id="password_rule"><?= htmlEscape(passwordRequirement()) ?></small>
+					<?php } ?>
+					<label for="email">email:</label>
+					<input type="email" name="email" id="email" value="<?= htmlEscape(isset($_POST['email']) ? $_POST['email'] : "") ?>" autocomplete="email" required/>
+					<label for="referralcode">referral code<?= $openRegistration ? " (if you have one)" : "" ?>:</label>
+					<input type="text" name="referralcode" id="referralcode" value="<?= htmlEscape($referralcode) ?>" autocapitalize="none"<?= $openRegistration ? "" : " required" ?>/>
+					<input type="submit" value="register"/>
+				</form>
+			<?php } else { ?>
+				<p>
 					Thanks for registering!<br/>
 					An email has been sent to you with instructions on how to activate your account.
-				</div>
+				</p>
+			<?php } ?>
+		</div>
+	</div>
+</main>
 
-			<?php
-				}
-			?>
+<div class="textlinks">
+	<?php include 'includes/footer.txt' ?>
+</div>
 
-			</p>
-
-		</td>
-	</tr>
-</table>
-	
-<?php include '../includes/footer.txt' ?>
+<?php if( ! $accountCreated ) { ?>
+	<script>
+		// the server checks this too; this just says so before the round trip.
+		const form = document.forms.newaccount;
+		const checkPasswords = () => {
+			const same = form.password.value === form.password2.value;
+			form.password2.setCustomValidity(same ? "" : "The passwords don't match.");
+		};
+		form.password.addEventListener("input", checkPasswords);
+		form.password2.addEventListener("input", checkPasswords);
+	</script>
+<?php } ?>
 
 </body>
-
-
 </html>

@@ -1,0 +1,68 @@
+/* the logged-out pages (logn.php, registr.php): one contentbox in the middle
+   of the page, on top of theme.css and oldskool.css. */
+
+main {
+	max-width: 36em;
+	margin: 15vh auto var(--spacing-xl);
+
+	.bluebox {
+		font-size: 1.1rem;
+	}
+
+	p {
+		margin: 0;
+	}
+
+	/* the error or status line above the fields */
+	[role="status"] {
+		font-weight: bold;
+	}
+}
+
+/* logn.php's registration link fades in after a few idle seconds. its script
+   restarts the animation on each keypress. */
+#signup_link {
+	text-align: center;
+	animation: fade-in 1s 3s both;
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/* a checkbox reads after its own text-less column, under the inputs */
+form.fieldform > label:has(> [type="checkbox"]) {
+	grid-column: 2;
+	justify-self: start;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spacing-sm);
+
+	> input {
+		margin: 0;
+	}
+}
+
+/* a phone stacks each label over its input, and the inputs take the full width
+   at 16px so iOS doesn't zoom in when one is focused. */
+@media (width < 800px) {
+	main {
+		margin-top: var(--spacing-xl);
+	}
+
+	form.fieldform {
+		grid-template-columns: minmax(0, 1fr);
+
+		> label, > [type="submit"], > small, > label:has(> [type="checkbox"]) {
+			grid-column: 1;
+			justify-self: start;
+		}
+
+		> input:not([type="submit"]) {
+			max-width: none;
+			font-size: 16px;
+		}
+	}
+}
