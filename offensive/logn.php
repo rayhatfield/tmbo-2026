@@ -70,33 +70,28 @@
 <body>
 
 <main>
-	<div class="contentbox">
-		<div class="heading">do we know you?</div>
-		<div class="bluebox">
-			<form class="fieldform" action="./logn.php" method="post">
-				<?php if($login_message) { ?>
-					<p role="status"><?= $login_message ?></p>
-				<?php } ?>
-				<?php if($prompt) { ?>
-					<label for="howsername">user name:</label>
-					<input type="text" name="howsername" id="howsername" value="<?= htmlEscape($name ?? "") ?>" autocomplete="username" autocapitalize="none" autofocus required/>
-					<label for="password">password:</label>
-					<input type="password" name="password" id="password" autocomplete="current-password" required/>
-					<label><input type="checkbox" name="rememberme" value="1"/> remember me</label>
-					<input type="submit" value="log in"/>
-				<?php } ?>
-				<?php if($openRegistration) { ?>
-					<p id="signup_link">
-						new here? it's your lucky day.<br/>
-						<a href="/offensive/registr.php">create an account</a>
-					</p>
-				<?php } ?>
-				<?php if($redirect) { ?>
-					<input type="hidden" name="redirect" value="<?= htmlEscape($redirect) ?>"/>
-				<?php } ?>
-			</form>
-		</div>
-	</div>
+	<form class="fieldform" action="./logn.php" method="post">
+		<?php if($login_message) { ?>
+			<p role="status"><?= $login_message ?></p>
+		<?php } ?>
+		<?php if($prompt) { ?>
+			<label for="howsername">user name:</label>
+			<input type="text" name="howsername" id="howsername" value="<?= htmlEscape($name ?? "") ?>" autocomplete="username" autocapitalize="none" autofocus required/>
+			<label for="password">password:</label>
+			<input type="password" name="password" id="password" autocomplete="current-password" required/>
+			<label><input type="checkbox" name="rememberme" value="1"/> remember me</label>
+			<input type="submit" value="log in"/>
+		<?php } ?>
+		<?php if($openRegistration) { ?>
+			<p id="signup_link">
+				new here? it's your lucky day.<br/>
+				<a href="/offensive/registr.php">create an account</a>
+			</p>
+		<?php } ?>
+		<?php if($redirect) { ?>
+			<input type="hidden" name="redirect" value="<?= htmlEscape($redirect) ?>"/>
+		<?php } ?>
+	</form>
 </main>
 
 <div class="textlinks">
