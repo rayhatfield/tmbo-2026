@@ -30,6 +30,7 @@ $timelimit = 10;
 	// if we're logged in, we'll want access to the user object for the logged in user
 	require_once("offensive/assets/classes.inc");
 	require_once("offensive/assets/unread.inc");
+	require_once("offensive/assets/donate.inc");
 
 	// in an upgrade, break glass:
 	if( $upgrading &&
@@ -201,16 +202,11 @@ $timelimit = 10;
 				</div>
 			<?php } // log in --> get info restricted block ?>
 
-			<div class="contentbox">
-				<div class="heading">bandwidth isn't free:</div>
-				<div class="bluebox">
-					<?php /* a plain link, no widget script: buymeacoffee.com's own checkout
-					   takes cards, apple pay and google pay, so nothing loads from them here. */ ?>
-					<p><a href="https://buymeacoffee.com/rayhatfield"><img src="graphics/buymeacoffee.svg" alt="" width="22" height="32"> buy ray a coffee</a><br/>
-						card, apple pay or google pay</p>
-					<p>or donate via paypal: <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;business=bandwidth%40thismight.be&amp;item_name=%5B+this+might+be+offensive+%5D+bandwidth&amp;no_shipping=1&amp;no_note=1&amp;currency_code=USD">once</a>&nbsp;•&nbsp;<a href="<?= Link::content("ppsub") ?>">monthly</a></p>
-				</div>
-			</div>
+			<?php
+				/* phones hide this column, so ?c=donate (in the phone page menu) shows the
+				   same box. don't repeat it beside itself on that page. */
+				if($c != "donate") donationBox();
+			?>
 			<?php if(login()) { // archive <--> bottom restricted block ?>
 				<div class="contentbox">
 					<div class="heading">archives:</div>
