@@ -35,6 +35,7 @@
 	<?php /* desktop reaches the map from the sidebar, which phones hide */ ?>
 	<div class="<?= cssFor('map') ?>"><a href="<?= Link::content("map") ?>">map</a></div>
 	<div class="<?= cssFor('upload') ?>"><a href="<?= Link::content("upload") ?>">upload</a></div>
+	<div class="<?= cssFor('donate') ?>"><a href="<?= Link::content("donate") ?>">donate</a></div>
 </div>
 
 <div id="youMenu" class="menu youMenu" popover>
