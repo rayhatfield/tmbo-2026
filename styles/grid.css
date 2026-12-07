@@ -409,94 +409,101 @@
     }
 }
 
-/* the rows the pickup links point at in a list, newest first
-   (PickupLink::rowAttr()): a rule above, and a label under it saying how
-   many are new since, after an equilateral triangle pointing up at them.
-   the account's is solid orange, this device's dashed and grey */
-.imagelist li:is([data-pickup], [data-pickup-device]) {
-    --pickup-color: var(--color-brand);
-    border-top: 2px solid var(--orange);
-
-    &[data-pickup-device] {
-        --pickup-color: var(--color-brand-medium);
-        border-top-style: dashed;
-        border-top-color: var(--color-brand-medium);
-    }
-
-    &::before {
-        content: attr(data-pickup);
-        grid-row: 1;
-        grid-column: 1 / -1;
-        padding: 0 0 var(--spacing-xs) 1.4em;
-        font-size: 0.85em;
-        font-weight: bold;
-        color: var(--pickup-color);
-    }
-
-    &[data-pickup-device]::before {
-        content: attr(data-pickup-device);
-        font-weight: normal;
-    }
-
-    /* in the label's row, centered on its line */
-    &::after {
-        content: "";
-        grid-row: 1;
-        grid-column: 1;
-        justify-self: start;
-        align-self: center;
-        margin: 0 0 var(--spacing-xs) 0.1em;
-        font-size: 0.85em;
-        width: 0.8em;
-        aspect-ratio: 2 / 1.7320508;
-        background: var(--pickup-color);
-        clip-path: polygon(50% 0, 100% 100%, 0 100%);
-    }
-}
-
-/* the same thumbnails in the thumbnail views: a ring around the
-   thumbnail, set off by a dark gap, and the label over its corner. the
-   ring is an outline outside the box, so the thumbnail (positioned) can't
-   cover it, and a dashed one for this device works the same way */
-.grid_thumbs li:is([data-pickup], [data-pickup-device]) {
+/* the label on the pickup marks below (PickupLink::rowAttr()): a
+   capsule centered on the mark's line, saying how many are new since, after
+   an equilateral triangle pointing up at them. the triangle is a 60°
+   wedge of a conic gradient from the top middle of a box √3/2 as tall as
+   it is wide, so the capsule stays one box.
+   --pickup-line is the line's color, --pickup-text the label's */
+:is(.imagelist, .grid_thumbs) li:is([data-pickup], [data-pickup-device]) {
+    --pickup-line: var(--orange);
+    --pickup-text: var(--color-brand);
     position: relative;
-    /* so the label stays under the phone's fixed tab bar */
-    isolation: isolate;
-    border-radius: 4px;
-    box-shadow: 0 0 0 8px var(--color-brand-dark);
-    outline: 2px solid var(--orange);
-    outline-offset: 8px;
 
     &[data-pickup-device] {
-        outline: 2px dashed var(--color-brand-medium);
+        --pickup-line: var(--color-brand-medium);
+        --pickup-text: var(--color-brand-medium);
     }
 
     &::before {
         content: attr(data-pickup);
         position: absolute;
         z-index: 1;
-        inset: 0 auto auto 0;
-        padding: 0.2em 0.5em;
+        left: 50%;
+        translate: -50% -50%;
+        white-space: nowrap;
+        max-width: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding: 0.15em 0.8em 0.15em 1.7em;
+        border: 2px solid var(--pickup-line);
+        border-radius: 999px;
         font-size: 0.85em;
         font-weight: bold;
-        background: var(--color-brand-light);
-        color: var(--color-brand);
+        color: var(--pickup-text);
+        background:
+            conic-gradient(from 150deg at 50% 0, var(--pickup-text) 60deg, transparent 0) no-repeat 0.7em 50% / 0.8em 0.6928em,
+            var(--color-brand-light);
     }
 
     &[data-pickup-device]::before {
         content: attr(data-pickup-device);
         font-weight: normal;
-        color: var(--color-brand-medium);
+    }
+}
+
+/* in a list, a rule above the row, with the label on it: room above for
+   the label's top half, and below it for the bottom half. #grid-container
+   outranks the list rows' own padding (.grid above) */
+#grid-container .imagelist li:is([data-pickup], [data-pickup-device]) {
+    border-top: 2px solid var(--pickup-line);
+    margin-top: 0.8em;
+    padding-top: calc(var(--spacing-xs) + 0.7em);
+
+    &[data-pickup-device] {
+        border-top-style: dashed;
     }
 
-    /* the smaller thumbnails are narrow on a phone: one line, cut short
-       rather than covering the thumbnail. the count comes first */
-    [data-thumbnail-size="small"] &::before {
+    /* the middle of the 2px rule */
+    &::before {
+        top: -1px;
+    }
+}
+
+/* the label on a thumbnail's ring reaches up into the gap between rows,
+   so a grid with one has a bit more room between rows */
+.grid_thumbs ul:has(> li:is([data-pickup], [data-pickup-device])) {
+    row-gap: calc(var(--spacing-lg) + 0.6em);
+}
+
+/* the same thumbnails in the thumbnail views: a ring around the
+   thumbnail, set off by a dark gap, with the label on its top edge. the
+   ring is an outline outside the box, so the thumbnail (positioned) can't
+   cover it, and a dashed one for this device works the same way */
+.grid_thumbs li:is([data-pickup], [data-pickup-device]) {
+    /* so the label stays under the phone's fixed tab bar */
+    isolation: isolate;
+    /* the label sits on the ring, outside the box */
+    overflow: visible;
+    border-radius: 4px;
+    box-shadow: 0 0 0 8px var(--color-brand-dark);
+    outline: 2px solid var(--pickup-line);
+    outline-offset: 8px;
+
+    &[data-pickup-device] {
+        outline-style: dashed;
+    }
+
+    /* the middle of the ring, 8 to 10px out. smaller than in a list, so
+       it clears the title above in the gap between rows */
+    &::before {
+        top: -9px;
         font-size: 0.75em;
-        max-width: 100%;
-        box-sizing: border-box;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+    }
+
+    /* the smaller thumbnails are narrow on a phone */
+    [data-thumbnail-size="small"] &::before {
+        font-size: 0.7em;
     }
 }
