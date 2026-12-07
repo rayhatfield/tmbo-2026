@@ -500,6 +500,13 @@ form:has(> :is([name=avatar], [name=set_account_status])) {
 	}
 }
 
+/* the sidebar box showing up has long meant something new to read, so with
+	nothing unread only its recent activity bar stays. the phone popover keeps
+	"all caught up", since it opens only when asked. */
+#unread.empty > :not(.heading:last-child) {
+	display: none;
+}
+
 /* the row standing in for collapsed votes (div.entry, theme.css) only counts
 	while it's shown */
 .entry:nth-child(odd of :not(#commentList > div.entry, summary)) {
