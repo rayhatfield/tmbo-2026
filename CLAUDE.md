@@ -7,6 +7,7 @@ Read these before changing anything substantial:
 - `README.md`: local setup (Docker, or legacy Vagrant) and common gotchas.
 - `HACKING`: house coding standards, the include path, and page structure.
 - `DEPLOYING`: deploy order, migrations, the off switches, and traps that have caused outages. Read it before touching production or the database.
+- `STYLE`: the style guide. Type sizes, and no text under 10px.
 
 ## Stack
 

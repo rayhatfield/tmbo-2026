@@ -1,0 +1,63 @@
+This file is tmbo's style guide: the concrete rules for how the site looks. It starts with type. Color, spacing and the rest can join it as they get decided.
+
+HACKING covers how the code looks. When this file disagrees with your plans, it wins. If a rule here stops making sense, change the rule in this file, in its own pull request, rather than quietly breaking it.
+
+###############################################################################
+ the base
+###############################################################################
+The root font size is set once, in styles/theme.css on :root:
+
+* 10px on desktop.
+* 14px under 800px wide, where the phone layout takes over.
+
+So 1rem is 10px on desktop and 14px on phones, and everything sized in rem or em follows. Don't set another root size, and don't set font sizes on html or body.
+
+The family is verdana, system-ui, sans-serif. There are no web fonts (DESIGN says why), so the reader's own Verdana, or their system font, is what they see. Check new work in a font that isn't Verdana too: DejaVu Sans and the iOS system font run wider.
+
+###############################################################################
+ the scale
+###############################################################################
+These are the sizes the site already uses. Pick from them before inventing one.
+
+  size        desktop  phone   used for
+  1rem        10px     14px    the base: boxes, headings, timestamps, fine print
+  1.1rem      11px     15.4px  reading text: comments, list rows, labels
+  1.2rem      12px     16.8px  notices that must be seen (the old browser warning)
+  1.3em       ~13px    ~18px   one-off emphasis, such as the empty unread shrug
+  16px        16px     16px    text fields on phones (see below)
+
+The pic page (styles/pic.css) still sizes in px from the old site, at 10px to 12px. Leave it in px until it's reworked, then move it onto the scale.
+
+###############################################################################
+ nothing under 10px
+###############################################################################
+No text renders smaller than 10px. That includes labels, counts, timestamps, fine print, the text in popovers and dialogs, and generated content in ::before and ::after.
+
+The rule is about the computed size, not the number in the stylesheet. 0.875em looks harmless, but inside an 11px comment it's 9.6px, and inside the 10px desktop root it's 8.75px. Relative sizes compound, so:
+
+* Size page-level text in rem. It can't compound.
+* Size text that scales with its surroundings in em, and when that's below 1em, give it a floor: font-size: max(10px, 0.875em). On phones the em value wins, so the phone layout keeps its proportions.
+* Don't use the smaller, x-small and xx-small keywords, or <font size>. They have no floor. <small> is fine: theme.css gives it max(10px, 0.83em).
+* Check new type at desktop width, where the 10px root makes it smallest. In the browser's dev tools, look at the computed font-size, not the rule.
+
+Make things quieter with weight and color (--text-muted, --color-brand-medium), not by shrinking them further.
+
+Exceptions are rare and must be written down. A rule that renders text under 10px needs a comment beside it saying why. The ones that are accepted:
+
+* Visually hidden text: font-size: 0 on a file input so only its button shows, or a label that is there for screen readers only.
+* The comment vote labels, [ this is good ] and friends beside the username (theme.css .comment_votes, also used in the collapsed votes list): 0.875em, bold, which is 9.6px on desktop. Bold Verdana still reads well at that size. Don't extend this to anything that isn't bold.
+* Legacy pages nobody has reworked yet: the /b/ board themes in b/ and the gis/ page. Don't copy their sizes, and fix them when you touch them.
+
+A glyph standing in for a word, such as the link preview button, is text. It follows the rule.
+
+###############################################################################
+ text fields
+###############################################################################
+On phones every text field is at least 16px. iOS zooms into any field under 16px when it gets focus and stays zoomed. theme.css does this for every textarea (max(16px, 1em)) and styles/upload.css for the upload form's fields. Other text inputs aren't covered yet, so give a new one the same treatment.
+
+###############################################################################
+ the rest of the type
+###############################################################################
+* Line height is 1.5 from :root. Reading text in .entry boxes uses 2. Tighten only for single-line controls, such as a button that sets line-height: 1.
+* Bold is for labels, headings and votes.
+* Long words and URLs wrap with overflow-wrap: break-word, not anywhere.
