@@ -750,7 +750,7 @@ label:has(> input:is([name="link_previews"], [name="collapse_votes"])) {
 	}
 }
 
-/* nothing unread: a faint shrug centered in the box */
+/* nothing unread: a faint blank face centered in the box */
 :is(#unread, #unreadMenu-unread).empty .bluebox {
 	display: grid;
 	place-items: center;
