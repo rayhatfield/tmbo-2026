@@ -47,7 +47,7 @@
 		<?php foreach($history as $i => $version) { ?>
 			<li>
 				<div class="timestamp"><?= htmlEscape($version["timestamp"]) ?><?= $i == count($history) - 1 ? " (current)" : "" ?></div>
-				<div><?= $version["html"] ?></div>
+				<div><?= $version["diff"] !== null ? $version["diff"] : $version["html"] ?></div>
 			</li>
 		<?php } ?>
 	</ol>
