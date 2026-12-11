@@ -115,8 +115,11 @@ class PickupLink {
 	}
 
 	// where to pick up: the account's link, and this device's when it is
-	// older. update() raises both, so the account's is never older than the
-	// device's, and an equal device link adds nothing. returns
+	// somewhere else in the list. each is the row it marks (row()), so a
+	// link to an upload the list doesn't show still has one. update()
+	// raises both, so the account's is never older than the device's. when
+	// both come to the same row, only squelched, deleted or other kinds of
+	// uploads lie between them, and the account's stands for both. returns
 	// array("account" => id or false, "device" => id or false).
 	private static function links() {
 		$links = PickupLink::get();
@@ -126,10 +129,39 @@ class PickupLink {
 			$account = $device;
 			$device = false;
 		}
-		if($device !== false && $device >= $account) {
-			$device = false;
+		if($account !== false) {
+			$account = PickupLink::row($account);
+		}
+		if($device !== false) {
+			$device = PickupLink::row($device);
+			if($device >= $account) {
+				$device = false;
+			}
 		}
 		return array("account" => $account, "device" => $device);
+	}
+
+	// the row in a newest-first list that marks where $id was left: the
+	// newest upload at or before it that the list shows, which is $id
+	// itself unless it was deleted or its uploader is squelched. $id when
+	// there is none. one indexed range scan (status_type_id) of at most
+	// 101 rows.
+	private static function row($id) {
+		static $rows = array();
+		if(array_key_exists($id, $rows)) return $rows[$id];
+
+		$sql = "SELECT id, userid FROM offensive_uploads
+		        WHERE status = 'normal' AND type = '".sqlEscape(PickupLink::type())."' AND id <= ".(int)$id."
+		        ORDER BY id DESC LIMIT 101";
+		$result = tmbo_query($sql);
+		$rows[$id] = $id;
+		while($row = mysqli_fetch_assoc($result)) {
+			if(!me()->squelched($row["userid"])) {
+				$rows[$id] = (int)$row["id"];
+				break;
+			}
+		}
+		return $rows[$id];
 	}
 
 	// how many uploads there are after $id, as text: "7", or "100+" past a
@@ -158,8 +190,9 @@ class PickupLink {
 	// the account's pickup link, and this device's when it is older. nothing
 	// when there is nothing new. styles/grid.css draws it.
 	public static function emit() {
+		if(PickupLink::type() === false) return;
 		$links = PickupLink::links();
-		if($links["account"] === false || PickupLink::type() === false) return;
+		if($links["account"] === false) return;
 		$count = PickupLink::newCount($links["account"]);
 		if($count === 0) return;
 ?><div id="pickuplink"><a href="<?= Link::upload($links["account"]) ?>" id="pickUp">catch up</a> <span><?= $count ?> new</span><?php
