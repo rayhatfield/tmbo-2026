@@ -30,7 +30,8 @@
 	PickupLink::content($upload->type());
 
 	if(array_key_exists("random", $_REQUEST)) {
-		header("Location: ".Link::upload(get_random_id($upload)));
+		$random = get_random_id($upload);
+		header("Location: ".Link::upload($random ?: $upload));
 		exit;
 	}
 
@@ -53,15 +54,21 @@
 	}
 
 	###########################################################################
+	// a random upload of $upload's type from before where the viewer picks
+	// up (anywhere, for someone who hasn't one yet), or false if there are
+	// none.
 	function get_random_id($upload) {
 		$pickuplinks = PickupLink::get();
 
 		$filter = me()->getPref("hide_nsfw") ? " AND nsfw = 0" : "";
 		$filter .= me()->getPref("hide_tmbo") ? " AND tmbo = 0" : "";
-		$sql = "SELECT id FROM offensive_uploads WHERE type='".$upload->type()."' AND status='normal' AND id < ".(int)min($pickuplinks).$filter." ORDER BY RAND() LIMIT 1";
+		if(count($pickuplinks) > 0) {
+			$filter .= " AND id < ".(int)min($pickuplinks);
+		}
+		$sql = "SELECT id FROM offensive_uploads WHERE type='".sqlEscape($upload->type())."' AND status='normal'".$filter." ORDER BY RAND() LIMIT 1";
 		$res = tmbo_query($sql);
 		$row = mysqli_fetch_assoc( $res );
-		return($row['id']);
+		return $row ? $row['id'] : false;
 	}
 
 	// lets swipenav.js preload the neighboring image without fetching its page
