@@ -434,7 +434,7 @@ p:has(+ .comment_history) {
 
 /* link previews (LinkPreview): a button before the link opens the preview as
 	a popover, and hovering or focusing the link shows it too. it floats over
-	the page, so neither moves anything. with "show link previews" checked
+	the page, so neither moves anything. with "link previews" on
 	(tmbolib.js keeps the choice per device) every preview is shown inline. */
 .comment_body {
 	/* a long link that doesn't fit on the line would wrap to the next one
@@ -639,7 +639,7 @@ p:has(+ .comment_history) {
 	display: none;
 }
 
-/* the "show link previews" box only matters when there are previews */
+/* the "link previews" switch only matters when there are previews */
 #commentList:not(:has([popover])) label:has(input[name="link_previews"]) {
 	display: none;
 }
@@ -804,35 +804,12 @@ p:has(+ .comment_history) {
 	}
 }
 
-/* a toggle in the tmbo style: link-like text that says what clicking it will
-	do.  the checkbox stays for keyboards and screen readers (its aria-label
-	names it, and checked says whether previews are showing) but isn't drawn. */
+/* the thread's "link previews" and "collapse votes" switches, beside its
+	bold heading */
 label:has(> input:is([name="link_previews"], [name="collapse_votes"])) {
-	color: var(--color-link);
 	font-weight: normal;
-	text-decoration: underline;
 	white-space: nowrap;
 	cursor: pointer;
-
-	&:has(> input:focus-visible) {
-		outline: 2px solid var(--color-link);
-		outline-offset: 2px;
-	}
-
-	input {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: 0;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
-	input:checked + span,
-	input:not(:checked) + span + span {
-		display: none;
-	}
 }
 
 /* comment count speech bubble treatment; the word "comments" is in the markup for screen readers but

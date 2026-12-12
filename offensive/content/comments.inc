@@ -525,9 +525,9 @@
 	// changeblog doesn't say anything demeaning about the people who posted.
 	if($upload->id() != "211604") { 
 			// one element, so it doesn't throw off the .entry:nth-child striping
-			?><div><b><?= $comments_heading ?></b><label><input type="checkbox" id="link_previews" name="link_previews" aria-label="show link previews" /><span>show</span><span>hide</span> link previews</label><?php
+			?><div><b><?= $comments_heading ?></b><label><input type="checkbox" switch id="link_previews" name="link_previews" /> link previews</label><?php
 			if(count($headRuns) || count($voteRuns)) {
-				?><label><input type="checkbox" id="collapse_votes" name="collapse_votes" aria-label="collapse votes"<?= me()->getPref("collapse_votes") == 1 ? " checked" : "" ?> /><span>collapse</span><span>expand</span> votes</label><?php
+				?><label><input type="checkbox" switch id="collapse_votes" name="collapse_votes"<?= me()->getPref("collapse_votes") == 1 ? " checked" : "" ?> /> collapse votes</label><?php
 			}
 			?></div><?php
 		}
