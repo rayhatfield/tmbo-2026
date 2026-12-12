@@ -300,14 +300,7 @@
 	}
 	
 	function toggleThumbnailLink() {
-		?><div style="margin:4px;font-weight:bold"><?php
-			if(me()->getPref("thumbnails_in_comments") == 1) {
-				?><a href="<?= Link::setPref("thumbnails_in_comments", 0) ?>">hide thumbnail</a><?php
-			}
-			else {
-				?><a href="<?= Link::setPref("thumbnails_in_comments", 1) ?>">show thumbnail</a><?php
-			}
-		?></div><?php
+		?><div style="margin:4px"><?= prefSwitch("thumbnails_in_comments", "thumbnail", "1", "0") ?></div><?php
 
 	}
 

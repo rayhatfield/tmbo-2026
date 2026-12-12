@@ -353,9 +353,8 @@ form:has(> :is([name=avatar], [name=set_account_status])) {
 	align-items: baseline;
 	column-gap: var(--spacing);
 
-	> a {
+	> form {
 		margin-left: auto;
-		font-weight: normal;
 	}
 }
 

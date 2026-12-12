@@ -240,11 +240,7 @@ function recentComments( $uid ) {
 	$name = htmlEscape($them->username());
 	?><h3 class="toggle-heading"><span><?= $name ?>'<?= substr($name, -1) == "s" ? "" : "s" ?> most recent remarks:</span><?php
 	if(mysqli_num_rows($result) > 0) {
-		if($previews) {
-			?> <a href="<?= Link::setPref("remark_previews", 0) ?>">hide previews</a><?php
-		} else {
-			?> <a href="<?= Link::setPref("remark_previews", 1) ?>">show previews</a><?php
-		}
+		?> <?= prefSwitch("remark_previews", "previews", "1", "0") ?><?php
 	}
 	?></h3>
 	<ul class="imagelist">
