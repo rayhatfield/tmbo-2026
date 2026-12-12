@@ -243,7 +243,7 @@
 		<form action="<?= Link::content("settings") ?>" method="POST" style="display:flex;flex-direction:column;align-items:start;gap:var(--spacing-sm)">
 			<input type="hidden" name="csrf" value="<?= htmlEscape(csrfToken()) ?>"/>
 			<input type="hidden" name="mention_notify" value="1"/>
-			<label><input type="checkbox" name="mention_email" value="1"<?= $mentionNotify['email'] ? " checked" : "" ?><?= $canEmail ? "" : " disabled" ?>/> email me<?= $canEmail ? " at ".htmlEscape(me()->email()) : " (add an email address below first)" ?></label>
+			<label><input type="checkbox" switch name="mention_email" value="1"<?= $mentionNotify['email'] ? " checked" : "" ?><?= $canEmail ? "" : " disabled" ?>/> email me<?= $canEmail ? " at ".htmlEscape(me()->email()) : " (add an email address below first)" ?></label>
 			<input type="submit" value="save"/>
 		</form>
 	</div>

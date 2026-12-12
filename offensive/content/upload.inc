@@ -91,8 +91,8 @@
 						<span id="extension" title="the file extension is added for you">.ext</span>
 
 						<fieldset>
-							<label><input type="checkbox" name="nsfw" value="1"/> [ nsfw ]</label>
-							<label><input type="checkbox" name="tmbo" value="1"/> [ this might be offensive ]</label>
+							<label><input type="checkbox" switch name="nsfw" value="1"/> [ nsfw ]</label>
+							<label><input type="checkbox" switch name="tmbo" value="1"/> [ this might be offensive ]</label>
 						</fieldset>
 
 <?php if($avatar) {?>

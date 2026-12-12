@@ -268,22 +268,13 @@
 						<div id="qc_vote">
 							<table><tbody><tr><td width="200px">
 							<input class="qc_tigtib" id="qc_novote" type="radio" value="novote" name="vote" checked="">
-							<br>
-          	
-							<input class="qc_tigtib" type="radio" name="vote" value="this is good" id="qc_tig">
-							<label for="qc_tig">[ this is good ]</label><br>
-          	
-							<input class="qc_tigtib" type="radio" name="vote" value="this is bad" id="qc_tib">
-							<label for="qc_tib">[ this is bad ]</label><br>
+							<label><input class="qc_tigtib" type="radio" name="vote" value="this is good" id="qc_tig"> [ this is good ]</label>
+							<label><input class="qc_tigtib" type="radio" name="vote" value="this is bad" id="qc_tib"> [ this is bad ]</label>
 							</td>
 							<td>
-							<input type="checkbox" name="offensive" value="omg" id="qc_tmbo">
-							<label for="qc_tmbo">[ this might be offensive ]</label><br>
-          	
-							<input type="checkbox" name="repost" value="police" id="qc_repost">
-							<label for="qc_repost">[ this is a repost ]</label><br>
-							<input type="checkbox" name="subscribe" value="subscribe" id="qc_subscribe">
-							<label for="qc_subscribe">[ subscribe ]</label><br>
+							<label><input type="checkbox" switch name="offensive" value="omg" id="qc_tmbo"> [ this might be offensive ]</label>
+							<label><input type="checkbox" switch name="repost" value="police" id="qc_repost"> [ this is a repost ]</label>
+							<label><input type="checkbox" switch name="subscribe" value="subscribe" id="qc_subscribe"> [ subscribe ]</label>
 							</td></tr></tbody></table>
           	
 						</div>

@@ -647,24 +647,11 @@
 	?>	
 	    <div id="vote_controls" style="text-align:left;margin-left:10%">
 			<input type="radio" name="vote" value="novote" checked="checked" id="novote"/>
-			<br/>			
-			<input type="radio" name="vote" value="this is good" id="this_is_good"/>
-			<label for="this_is_good">[ this is good ]</label><br/>
-			<input type="radio" name="vote" value="this is bad" id="this_is_bad"/>
-			<label for="this_is_bad">[ this is bad ]</label><br/>
-		<br/>
-
-		<input type="checkbox" name="offensive" value="omg" id="tmbo"/>
-		<label for="tmbo">[ this might be offensive ]</label><br/>
-		
-		<input type="checkbox" name="repost" value="police" id="repost"/>
-		<label for="repost">[ this is a repost ]</label><br/>
-
-		<br/>
-
-		<input type="checkbox" name="subscribe" value="subscribe" id="subscribe"/>
-		<label for="subscribe">[ subscribe ]</label><br/>
-
+			<label><input type="radio" name="vote" value="this is good" id="this_is_good"/> [ this is good ]</label>
+			<label><input type="radio" name="vote" value="this is bad" id="this_is_bad"/> [ this is bad ]</label>
+			<label><input type="checkbox" switch name="offensive" value="omg" id="tmbo"/> [ this might be offensive ]</label>
+			<label><input type="checkbox" switch name="repost" value="police" id="repost"/> [ this is a repost ]</label>
+			<label><input type="checkbox" switch name="subscribe" value="subscribe" id="subscribe"/> [ subscribe ]</label>
 
 </div>
 

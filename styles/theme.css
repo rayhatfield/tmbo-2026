@@ -194,6 +194,27 @@ small {
 	}
 }
 
+/* a radio or switch inside its label sits on the label's text, not above
+	it.  here rather than in oldskool.css so pic.php's quick comment box gets
+	it too. */
+label:has(> input:is([type="radio"], [switch])) {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spacing-sm);
+
+	> input {
+		margin: 0;
+	}
+}
+
+/* the vote radios and the switches under a comment box, one per line: the
+	comment form (comments.inc) and the quick comment box (pic.php) */
+:is(#vote_controls, #qc_vote td) > label {
+	display: flex;
+	inline-size: fit-content;
+	margin-block-start: var(--spacing-xs);
+}
+
 /* <input type="checkbox" switch>, an on/off switch: native in safari, drawn
 	here where the browser doesn't know switch (it shows a plain checkbox).
 	the same colors either way. */
@@ -237,6 +258,11 @@ input[switch] {
 		&:focus-visible {
 			outline: 2px solid var(--color-link);
 			outline-offset: 2px;
+		}
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: default;
 		}
 
 		@media (prefers-reduced-motion: reduce) {
