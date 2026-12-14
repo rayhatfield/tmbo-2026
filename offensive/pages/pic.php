@@ -136,7 +136,7 @@
       	function key_index()    { nav_to_id("index"); };
         function key_good() { do_vote($("#good")); };
       	function key_bad()  { do_vote($("#bad")); };
-      	function key_quick() { $("#qc_dialog").dialog("open"); };
+      	function key_quick() { qc.open(); };
       	function key_subscribe() { handle_subscribe($('.subscribe_toggle:visible'),e,$("#good").attr("name")); };
         function key_random() { document.location.href = "<?= Link::upload($upload) ?>&random"; };
         function key_image_toggle() { theimage().irsz("toggle"); };
@@ -185,13 +185,10 @@
 	if(getenv('TMBO_ENV') === 'development') {
 		CSS::add("/styles/theme.dev.css");
 	}
-	CSS::add("/styles/jquery-ui-1.8.17.custom.css");
 	CSS::add("/styles/pic.css");
 	CSS::emit();
 	JS::add("/offensive/js/jquery-1.7.1.min.js");
 	JS::add("/offensive/js/tmbolib.js");
-	JS::add("/offensive/js/jquery-ui-1.8.17.custom.min.js");
-	JS::add("/offensive/js/jquery.ba-outside-events.min.js");
 	JS::add("/offensive/js/subscriptions.js");
 	JS::add("/offensive/js/irsz.js");
 	JS::add("/offensive/js/picui.js");
@@ -256,10 +253,13 @@
 			</div>
 		<?php } ?>
 		
-		<!-- quick comment box -->
-		<div id="qc_dialog" style="display: none;">
-			<a name="form"></a>
-			<form id="qc_form"<?php if(!$upload->canComment()) { ?> style="display: none;"<?php } ?>>
+		<!-- quick comment box (offensive/js/picui.js) -->
+		<dialog id="qc_dialog" aria-labelledby="qc_title" closedby="any">
+			<header>
+				<h2 id="qc_title">please stand by</h2>
+				<button type="button" class="qc_close" aria-label="close">×</button>
+			</header>
+			<form id="qc_form"<?php if(!$upload->canComment()) { ?> hidden<?php } ?>>
 					<input type="hidden" value="329310" name="fileid" id="qc_fileid">
 					<input type="hidden" name="c" value="comments">
 					<textarea cols="64" rows="6" name="comment" id="qc_comment" data-draft="<?= me()->id() ?>:<?= $upload->id() ?>"></textarea>
@@ -292,11 +292,11 @@
 						<input type="submit" name="submit" value="go">
 					</div>
 			</form>
-			<div id="qc_comments">
-			  <div id="qc_commentrows">
-			  </div>
+			<div id="qc_comments" hidden>
+				<b>the dorks who came before you said:</b>
+				<div id="qc_commentrows"></div>
 			</div>
-		</div>
+		</dialog>
 
 		<div id="content">
 			<div id="heading" style="white-space:nowrap;">

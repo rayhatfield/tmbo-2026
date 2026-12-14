@@ -1,369 +1,207 @@
 /******************************************************************************
  * quick comments
+ *
+ * the quick comment box (#qc_dialog in pages/pic.php) is a modal <dialog>:
+ * the browser centers it, keeps focus inside it, and closes it on escape.
+ * a click outside it closes it too. styles/pic.css sizes it to its contents
+ * and lets the comment list scroll; on a desktop it can be dragged by its
+ * title and resized from its corner, and it stays where it was put.
  *****************************************************************************/
 
-function qc_dialog_init() {
+const qc = (function() {
+	'use strict';
 
-		function qc_headers(self) {
-			var comments = $("#qc_comments"), commentRows = $("#qc_commentrows"), form = $("#qc_form:visible");
-		  if(comments.hasAttr("loading")) {
-				return;
+	// set by init(), once the page is there
+	let dialog = null, title, form, comment, comments, commentRows;
+	let loading = false;
+	let scrollTop = 0;
+
+	function canComment() {
+		return !form.hidden;
+	}
+
+	// the title says what the box holds
+	function headers() {
+		if(loading) {
+			return;
+		}
+		const any = commentRows.children.length > 0;
+		comments.hidden = !any;
+		if(canComment()) {
+			title.textContent = any ? "let's hear it" : "first post!";
+		} else {
+			title.textContent = any ? "the dorks who came before you said:" : "nothing to see here, move along";
+		}
+	}
+
+	function atBottom() {
+		return commentRows.scrollTop > 0
+			&& commentRows.scrollTop >= commentRows.scrollHeight - commentRows.clientHeight - 1;
+	}
+
+	// the comments, fresh each time the box opens
+	function load() {
+		if(loading) {
+			return;
+		}
+		loading = true;
+		comments.hidden = false;
+		if(commentRows.children.length == 0) {
+			commentRows.textContent = "loading…";
+		}
+		const fileid = new URLSearchParams(location.search).get("id");
+		fetch("/offensive/ui/api.php/getcomments.html?" + new URLSearchParams({ fileid: fileid })).then(function(response) {
+			if(!response.ok) {
+				throw new Error("getcomments: " + response.status);
 			}
-			
-			if(commentRows.children().length == 0) {
-				comments.hide();
-				
-				if(form.length > 0) {
-					self.dialog("option", "title", "first post!");
-				} else {
-					self.dialog("option", "title", "nothing to see here, move along");
-				}
-			} else {
-				comments.show();
-				
-				if(form.length > 0) {
-					self.dialog("option", "title", "let's hear it");
-					if(comments.children("b").length == 0) {
-						comments.prepend("<b>the dorks who came before you said: </b>");
-					}
-				} else {
-					self.dialog("option", "title", "the dorks who came before you said:");
-				}
+			return response.text();
+		}).then(function(html) {
+			const template = document.createElement("template");
+			template.innerHTML = html;
+			const list = template.content.getElementById("comments");
+			if(!list) {
+				throw new Error("getcomments: no comments");
 			}
-			
-			qc_autosize(self);
-		}
-
-		function qc_autosize(self) {
-			var commentRows = self.find("#qc_commentrows");
-			
-			if($("#qc_form:visible").length > 0) {
-				commentRows.css("margin-top", "");
-			} else {
-				commentRows.css("margin-top", "0px");
-			}
-			
-			// if dialog is not open, do not mess with it—its height is zero
-			if(!self.dialog("isOpen")) { return; }
-
-			// if dialog has been manipulated by the user, do not mess with the size
-			if(self.hasAttr("modified")) {
-				// Note: the contents of the box may still need a re-fit (eg: disable_voting).
-				qc_fit(self.get(0));
-				return;
-			}
-
-			// scale to fit content
-			if(commentRows.filter(":visible").length > 0 && commentRows.children().length > 0) {
-  			var newheight;
-				if(self.children(":visible").first().is("#qc_comments")) {
-					// there is no form. fill the dialog with commentRows.
-					newheight = commentRows.get(0).scrollHeight;
-				} else {
-					newheight = commentRows.position().top + commentRows.get(0).scrollHeight;
-				}
-				// limit the maximum height, but always leave the comments room
-				// for a few lines (or all of them, if they're shorter). the
-				// sticky author line (theme.css .comment_meta) sits at the
-				// bottom of a box shorter than one comment and hides its text,
-				// so a short window would otherwise show only "» name [vote]".
-				var maxheight = Math.max($(window).height() - 150,
-				                         newheight - commentRows.get(0).scrollHeight
-				                         + Math.min(commentRows.get(0).scrollHeight, 150));
-				if(newheight > maxheight) {
-					newheight = maxheight;
-				}
-				if(self.height() != newheight) {
-				  self.height(newheight);
-			  }
-			} else {
-				// no comments to fit, no need to get fancy.
-				self.height("");
-			}
-			// re-center the qc box since it's now not properly centered
-			self.dialog("option", "position", "center");
-
-			// since we may have changed the height, re-fit the contents
-			qc_fit(self.get(0));
-		}
-
-		// stretch the comment list down to the bottom of the dialog. the comment
-		// box above it fits itself (theme.css textarea width and field-sizing).
-		function qc_fit(dialog) {
-			const commentRows = dialog.querySelector("#qc_commentrows");
-			if(!commentRows || commentRows.children.length == 0 || commentRows.getClientRects().length == 0) {
-				return;
-			}
-			const style = getComputedStyle(dialog);
-			const bottom = dialog.getBoundingClientRect().bottom
-				- parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth);
-			commentRows.style.height = (bottom - commentRows.getBoundingClientRect().top) + "px";
-		}
-
-		// the comment box grows as you type, which pushes the comment list
-		// down, so refit it.
-		const qcComment = document.getElementById("qc_comment");
-		if(qcComment && window.ResizeObserver) {
-			new ResizeObserver(function() {
-				const dialog = document.getElementById("qc_dialog");
-				if(dialog.getClientRects().length > 0) {
-					qc_fit(dialog);
-				}
-			}).observe(qcComment);
-		}
-
-		// handle form submission from within comments box
-		$("form#qc_form").on("submit", function(e) {
-			e.preventDefault();
-			
-			var dialog = $("#qc_dialog");
-			
-			vote = $('#qc_form input[name=vote]:checked').val();
-			comment = $("#qc_comment").val();
-			tmbo = $("#qc_tmbo").attr("checked") ? "1" : "0";
-			repost = $("#qc_repost").attr("checked") ? "1" : "0";
-			subscribe = $("#qc_subscribe").attr("checked") ? "1" : "0";
-
-			dialog.dialog("close");
-
-			handle_comment_post(comment, vote, tmbo, repost, subscribe);
-			
-			return false;
-		});
-
-		// remember the scroll height
-		$("#qc_commentrows").on("scroll", function(){
-			self = $(this);
-			if(self.scrollTop() > 0) {
-				self.attr("scrollTop", self.scrollTop());
-			} else {
-				self.removeAttr("scrollTop");
-			}
-			return true;
-		});
-		
-		// remember location of the caret
-		function qc_save_caret(e) {
-			var self = $(this);
-			// Note: Capture the caret's position after the event has actually moved it
-			window.setTimeout(function(){
-				if(self.getCaretPosition() != undefined) {
-					self.attr("caret", self.getCaretPosition());
-				}
-			}, 0);
-			return true;
-		}
-		$("#qc_comment").on("keydown", qc_save_caret).on("click", qc_save_caret);
-
-		function qc_start_manipulation(self) {
-			// fade out
-			self.dialog("widget").fadeTo("fast", 0.7);
-			
-			// disable automatic size/position after the box has been manipulated
-			self.attr("modified", "");
-			
-			// this has to be done every time the box is moved/resized due to an issue with Internet Explorer
-			$(window).off("clickoutside.qc");
-		}
-		
-		function qc_done_manipulation(self) {
-			// fade in
-			self.dialog("widget").fadeTo("fast", 1);
-		  
-			// reflow contents/quick box
-			qc_autosize(self);
-
-			// this has to be done every time the box is moved/resized due to an issue with Internet Explorer
-			qc_bind_clickoutside(self);
-		}
-		
-		function qc_bind_clickoutside(self) {
-			window.setTimeout(
-				function(){
-					self.dialog("widget").on("clickoutside.qc", function(){
-						self.dialog("close");
-						return true;
-					});
-				}, 0);
-		}
-
-		return {
-			autoOpen: false,
-			title: "please stand by",
-			width: "500px",
-			minHeight: "50px",
-			open: function(event, ui) {
-				var self = $(this);
-				
-				// memory
-				// restore scroll state
-				var commentRows = $("#qc_commentrows");
-				if(commentRows.hasAttr("scrollTop")) {
-					commentRows.scrollTop(commentRows.attr("scrollTop"));
-				}
-				// restore caret position in comment box
-				var comment = $("#qc_comment:visible");
-				if(comment.length > 0) {
-					var caret = comment.hasAttr("caret") ? comment.attr("caret") : 0;
-					comment.focus().setCaretPosition(caret);
-				} else {
-					self.get(0).focus();
-				}
-				
-				// events:
-				// disable normal events
-				unbind_default_events()
-				// window resize should trigger a reflow.
-				$(window).on("resize.qc", function(e,o){qc_autosize(self); return true;});
-				// clicking outside the box closes it
-				qc_bind_clickoutside(self);
-				// escape key shouldn't have to come from within
-				$("body").on("keydown.qc", function(event) {
-					if(event.target != this) return true;
-					$(self.dialog("widget").data("events").keydown)
-					 .each(function(i, handlerObject) {
-					   handlerObject.handler(event);
-					 });
-					return true;
+			const wasAtBottom = atBottom();
+			commentRows.replaceChildren(...list.querySelectorAll(":scope > .entry"));
+			loading = false;
+			headers();
+			// someone who had read to the end sees what's new, a screenful at most
+			if(wasAtBottom) {
+				commentRows.scrollTo({
+					top: Math.min(commentRows.scrollTop + commentRows.clientHeight, commentRows.scrollHeight),
+					behavior: "smooth"
 				});
-
-				// load comments into the quick window
-				var comments = $("#qc_comments");
-				if(!comments.hasAttr("loading")) {
-					// get comments
-					$.ajax({
-       	  	type: 'GET',
-       	  	url: "/offensive/ui/api.php/getcomments.html?fileid="+getURLParam("id"),
-       	  	dataType: "html",
-						beforeSend: function() {
-							if(comments.filter(":visible").length == 0) {
-								comments.show();
-							}
-							comments.attr("loading", "");
-							if(commentRows.children().length == 0) {
-								// user-facing loading feedback
-								commentRows.text("loading…");
-								qc_autosize(self);
-							}
-						},
-       	  	success: function(data) {
-							// call was not unsuccessful
-							if($(data).filter("div#comments").length != 1) {
-								return;
-							}
-          	
-							comments.removeAttr("loading");
-          	
-							// remember how many comments we were displaying before
-							var thecount = commentRows.children().length;
-							var atBottom = self.height() > 0
-							            && commentRows.scrollTop() > 0
-							            && commentRows.scrollTop() == commentRows.get(0).scrollHeight - commentRows.height();
-							
-							// remove loading feedback
-							if(thecount == 0) {
-								commentRows.text("");
-							}
-       				
-							// get comments from result
-       	  	  var filteredData = $(data).find(".entry");
-	      		  if(filteredData.length > 0) {
-								if(thecount > 0) {
-									commentRows.children().remove();
-								}
-								commentRows.append(filteredData);
-								if(thecount == 0) {
-									// put some padding between the form and the comments
-									$("#qc_form").css("padding-bottom", "10px");
-								}
-								// scroll down if user had already scrolled to bottom
-								if(atBottom) {
-									// don't scroll more than one window height
-									var scrollto = Math.min(commentRows.scrollTop() + commentRows.height(),
-									                        commentRows.get(0).scrollHeight - commentRows.height());
-									commentRows.animate({scrollTop : scrollto}, 500);
-								}
-	      		  }
-							// update headers
-							qc_headers(self);
-       	  	},
-       	  	complete: function(jqXHR, textStatus) {
-							// failed API query
-							if(comments.hasAttr("loading")) {
-								commentRows.text("fuck. try again?");
-								comments.removeAttr("loading");
-								qc_autosize(self);
-							}
-       	  	}
-       		});
-				}
-			},
-			close: function(event, ui) {
-				// clean up all qc bindings.
-				$("*").off(".qc");
-				$(document).off(".qc");
-				$(window).off(".qc");
-
-				// re-enable normal behaviour
-				bind_default_events();
-			},
-			dragStart: function(event, ui) {
-				qc_start_manipulation($(this));
-			},
-			dragStop: function(event, ui) {
-				var self = $(this), widget = self.dialog("widget");
-				
-				qc_done_manipulation(self);
-				
-				// remember the location of the box so it doesn't move itself next time it's opened
-				self.dialog("option", "position", [widget.offset().left, widget.offset().top]);
-			},
-			resizeStart: function(event, ui) {
-				qc_start_manipulation($(this));
-			},
-			resize: function(event, ui) {
-				qc_fit(this);
-			},
-			resizeStop: function(event, ui) {
-				qc_done_manipulation($(this));
 			}
-		};
-};
+		}).catch(function(error) {
+			console.error(error);
+			loading = false;
+			commentRows.textContent = "fuck. try again?";
+		});
+	}
 
-function qc_form_reset() {
-	// reset the quick form
-	$("#qc_form textarea").val("");
-	$("#qc_comment").removeAttr("caret");
-	$("#qc_tmbo").removeAttr("checked");
-	$("#qc_repost").removeAttr("checked");
-	$("#qc_subscribe").removeAttr("checked");
-}
+	function open() {
+		if(!dialog || dialog.open) {
+			return;
+		}
+		dialog.showModal();
+		commentRows.scrollTop = scrollTop;
+		// the comment box keeps its text and caret while the box is closed
+		if(canComment() && comment) {
+			comment.focus();
+		}
+		load();
+	}
+
+	function init() {
+		dialog = document.getElementById("qc_dialog");
+		if(!dialog) {
+			return;
+		}
+		title = document.getElementById("qc_title");
+		form = document.getElementById("qc_form");
+		comment = document.getElementById("qc_comment");
+		comments = document.getElementById("qc_comments");
+		commentRows = document.getElementById("qc_commentrows");
+
+		dialog.addEventListener("close", function() {
+			scrollTop = commentRows.scrollTop;
+		});
+
+		dialog.querySelector(".qc_close").addEventListener("click", function() {
+			dialog.close();
+		});
+
+		// a click outside the box closes it, for browsers without closedby. the
+		// press has to start outside too, so a text selection dragged past the
+		// edge doesn't.
+		function outside(e) {
+			const box = dialog.getBoundingClientRect();
+			return e.target == dialog && (e.clientX < box.left || e.clientX > box.right
+				|| e.clientY < box.top || e.clientY > box.bottom);
+		}
+		let pressedOutside = false;
+		dialog.addEventListener("pointerdown", function(e) {
+			pressedOutside = outside(e);
+		});
+		dialog.addEventListener("click", function(e) {
+			if(pressedOutside && outside(e)) {
+				dialog.close();
+			}
+			pressedOutside = false;
+		});
+
+		// dragging by the title, with a mouse
+		const header = dialog.querySelector(":scope > header");
+		header.addEventListener("pointerdown", function(e) {
+			if(e.pointerType != "mouse" || e.button != 0 || e.target.closest("button")) {
+				return;
+			}
+			e.preventDefault();
+			const box = dialog.getBoundingClientRect();
+			const dx = e.clientX - box.left, dy = e.clientY - box.top;
+			header.setPointerCapture(e.pointerId);
+			dialog.dataset.moved = "";
+			function move(e) {
+				const left = Math.min(Math.max(0, e.clientX - dx), window.innerWidth - box.width);
+				const top = Math.min(Math.max(0, e.clientY - dy), window.innerHeight - header.offsetHeight);
+				dialog.style.left = left + "px";
+				dialog.style.top = top + "px";
+				// styles/pic.css keeps the bottom on the screen
+				dialog.style.setProperty("--qc-top", top + "px");
+			}
+			function stop() {
+				header.removeEventListener("pointermove", move);
+				header.removeEventListener("pointerup", stop);
+				header.removeEventListener("pointercancel", stop);
+			}
+			move(e);
+			header.addEventListener("pointermove", move);
+			header.addEventListener("pointerup", stop);
+			header.addEventListener("pointercancel", stop);
+		});
+
+		form.addEventListener("submit", function(e) {
+			e.preventDefault();
+			const data = new FormData(form);
+			dialog.close();
+			handle_comment_post(data.get("comment") || "", data.get("vote") || "",
+				data.has("offensive") ? "1" : "0", data.has("repost") ? "1" : "0",
+				data.has("subscribe") ? "1" : "0");
+		});
+	}
+
+	if(document.readyState == "loading") {
+		document.addEventListener("DOMContentLoaded", init);
+	} else {
+		init();
+	}
+
+	return {
+		open: open,
+		// after a post went through
+		reset: function() {
+			if(form) {
+				form.reset();
+			}
+		},
+		isOpen: function() {
+			return !!dialog && dialog.open;
+		}
+	};
+})();
 
 /******************************************************************************
  * global actions
  *****************************************************************************/
 
-function bind_default_events() {
-	$(document).on("keydown.default", handle_keypress);
-
-	/* Issue #51:
-	 * Workaround for Opera where key commands would not work if you had
-	 * opened/closed the quick box and navigated away from the previous page
-	 * using key commands.
-	 */
-	$("#quickcomment").focus();
-	/*
-	 * The extra call to .blur() is to undecorate the link in browsers that
-	 * highlight focused elements (like Safari/Chrome).
-	 */
-	if(!$.browser.opera) {
-	  $("#quickcomment").blur();
+// the page's keyboard shortcuts (handle_keypress in pages/pic.php), except
+// while the quick comment box is open: its keys are for typing.
+document.addEventListener("keydown", function(e) {
+	if(!qc.isOpen()) {
+		handle_keypress(e);
 	}
-}
-
-function unbind_default_events() {
-	$(document).off(".default");
-}
+});
 
 // perform a vote. The object here is the div that belongs to this vote link
 function do_vote(o) {
@@ -414,7 +252,7 @@ function handle_comment_post(comment, vote, tmbo, repost, subscribe) {
 				toggle_subscribe("subscribe", fileid, $("#subscribeLink"));
 			}
 			
-			qc_form_reset();
+			qc.reset();
 			// drafts.js keeps unsent comments; this one made it
 			if(comment != "") {
 				document.dispatchEvent(new CustomEvent("tmbo:commentposted", { detail: { fileid: fileid } }));
@@ -498,9 +336,6 @@ function theimage() { return $(document).find("a#imageLink img").last(); };
  *****************************************************************************/
 
 $(document).ready(function() {
-	// init quick comment box
-	$("#qc_dialog").show().dialog(qc_dialog_init());
-
 	// bind vote links
 	$("#votelinks a").on("click", function(e) {
 		return handle_vote($(this),e);
@@ -515,16 +350,16 @@ $(document).ready(function() {
 	});
 	
 	// bind quick link
-	$("#quickcomment").on("click", function(e){ $("#qc_dialog").dialog("open"); e.preventDefault(); return false;});
+	document.getElementById("quickcomment")?.addEventListener("click", function(e) {
+		e.preventDefault();
+		qc.open();
+	});
 	// the phone menu repeats it; close the menu so it doesn't cover the dialog
 	document.querySelector('#picMenu a[href="#qc_dialog"]')?.addEventListener("click", function(e) {
 		e.preventDefault();
 		document.getElementById("picMenu").hidePopover();
-		document.getElementById("quickcomment").click();
+		qc.open();
 	});
-
-	// start reacting to events normally
-	bind_default_events();
 
 	// bind instructions link
 	$("#instruction_link a").on("click", function () {
