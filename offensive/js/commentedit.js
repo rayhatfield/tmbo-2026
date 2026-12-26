@@ -12,7 +12,7 @@
  *   opening it starts an edit session on the server, and a save is accepted
  *   until the session ends, even after the countdown reached 0.
  * - the editor changes the text, the vote, or both. a comment with no text
- *   only gets the vote.
+ *   only gets the vote. its delete button asks, then deletes the comment.
  * - the "edited" link opens the comment's earlier versions under it.
  *
  * comments.inc passes edits that come in over the realtime socket to
@@ -220,7 +220,13 @@ const commentEdit = (function() {
 		const left = document.createElement('span');
 		left.className = 'timestamp';
 		left.setAttribute('role', 'timer');
-		buttons.append(left, cancel, save);
+		// delete comes last, so enter in the form is save (styles/theme.css)
+		const remove = document.createElement('button');
+		remove.type = 'button';
+		remove.name = 'delete';
+		remove.className = 'linkbutton';
+		remove.textContent = 'delete';
+		buttons.append(left, cancel, save, remove);
 		form.append(note, buttons);
 		body.hidden = true;
 		entry.insertBefore(form, meta);
@@ -283,9 +289,55 @@ const commentEdit = (function() {
 			if(textarea)
 				note.append(move);
 			save.disabled = true;
+			remove.disabled = true;
 		}
 
 		cancel.addEventListener('click', close);
+
+		// the first click asks, the second deletes. a double click doesn't
+		// count as both, and leaving the button takes the question back.
+		let armed = 0;
+		function disarm() {
+			if(!armed)
+				return;
+			armed = 0;
+			delete remove.dataset.armed;
+			remove.textContent = 'delete';
+			note.textContent = '';
+		}
+		remove.addEventListener('blur', disarm);
+		remove.addEventListener('click', function() {
+			if(expired || remove.disabled)
+				return;
+			if(!armed) {
+				armed = performance.now();
+				remove.dataset.armed = '';
+				remove.textContent = 'yes, delete it';
+				note.textContent = 'delete this comment' + (data.vote ? ' and its vote' : '') + "? it can't be undone.";
+				return;
+			}
+			if(performance.now() - armed < 500)
+				return;
+			remove.disabled = true;
+			save.disabled = true;
+			note.textContent = 'deleting…';
+			post('deletecomment', { id: entry.id, revision: form.dataset.revision }).then(function() {
+				clearInterval(sessionTimer);
+				counting.delete(entry);
+				entry.remove();
+			}).catch(function(error) {
+				console.error(error);
+				remove.disabled = false;
+				save.disabled = false;
+				disarm();
+				if(error.status == 403)
+					tooLate(error.message);
+				else if(error.status == 409)
+					note.textContent = 'this comment was changed somewhere else. reload to see it before deleting.';
+				else
+					note.textContent = "that didn't delete. try again?";
+			});
+		});
 
 		form.addEventListener('keydown', function(e) {
 			if(e.key == 'Escape') {
@@ -554,5 +606,14 @@ const commentEdit = (function() {
 	else
 		init();
 
-	return { update: update };
+	// a comment deleted by its author, from the realtime socket
+	function removed(comment) {
+		const entry = document.getElementById(String(comment.id));
+		if(!entry || !entry.matches('.entry'))
+			return;
+		counting.delete(entry);
+		entry.remove();
+	}
+
+	return { update: update, removed: removed };
 })();

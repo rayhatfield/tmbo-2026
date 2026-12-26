@@ -13,8 +13,10 @@
  * are indexed (the text search configuration, say). a rebuild that is
  * stopped starts over the next time.
  *
- * comments are never deleted, so new ids are most of what there is to copy.
- * the rest are edits: each run also indexes again the comments edited since
+ * new ids are most of what there is to copy. a comment deleted by its author
+ * (core_deletecomment()) is taken out of the index there and then, and search
+ * leaves out any id that's no longer in offensive_comments anyway. the rest
+ * are edits: each run also indexes again the comments edited since
  * the last one (offensive_comment_revisions), from their current text. only
  * the current text is searchable, not what an edit replaced.
  * only one copy runs at a time: a run that finds another one going exits. */

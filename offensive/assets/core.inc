@@ -815,6 +815,110 @@
 	}
 
 	/*
+	 * deletes the viewer's comment $args["id"], while it could still be
+	 * edited: inside the edit window, or while the viewer's edit session for
+	 * it lasts (core_begineditcomment). $args["revision"], when given, is the
+	 * revision the viewer saw: a comment saved somewhere else since is a 409.
+	 * nothing is kept. its history goes with it, the thread's counts drop
+	 * what it added, and links to it open the thread where it was
+	 * (content/comments.inc). returns true.
+	 */
+	function core_deletecomment($args) {
+		global $link;
+		$id = check_arg("id", "integer", $args);
+		$revision = check_arg("revision", "integer", $args, false);
+		handle_errors();
+
+		if(TMBO::readonly()) {
+			throw new Exception("the site is read-only right now", 503);
+		}
+
+		$row = editableCommentRow($id);
+		$current = (int)$row["revision"];
+		if($revision !== false && (int)$revision != $current) {
+			throw new Exception("that comment was edited somewhere else", 409);
+		}
+
+		// the same rules as saving an edit (core_editcomment)
+		$max_age = commentEditMaxAge();
+		$in_window = (int)$row["edit_since_saved"] <= commentEditWindow() &&
+		             ($max_age == 0 || (int)$row["edit_age"] <= $max_age);
+		if(!$in_window && commentEditSessionLeft($id, $current, me()->id()) == 0) {
+			throw new Exception("it's too late to delete that comment", 403);
+		}
+
+		$id = (int)$id;
+		$userid = (int)me()->id();
+		$fileid = (int)$row["fileid"];
+		// before the row is gone
+		$channels = (new Comment($id))->channels();
+
+		$sql = "DELETE FROM offensive_comments WHERE id = $id AND userid = $userid AND revision = $current";
+		if($in_window) {
+			$sql .= " AND COALESCE(edited_at, timestamp) >= NOW() - INTERVAL ".commentEditWindow()." SECOND";
+			if($max_age > 0) {
+				$sql .= " AND timestamp >= NOW() - INTERVAL $max_age SECOND";
+			}
+		}
+
+		tmbo_query("START TRANSACTION");
+		tmbo_query($sql);
+		if(mysqli_affected_rows($link) == 0) {
+			tmbo_query("ROLLBACK");
+			$now = mysqli_fetch_assoc(tmbo_query("SELECT revision FROM offensive_comments WHERE id = $id"));
+			if($now && (int)$now["revision"] != $current) {
+				throw new Exception("that comment was edited somewhere else", 409);
+			}
+			throw new Exception("it's too late to delete that comment", 403);
+		}
+
+		// the thread's counts, less what it added (unsigned: never below 0).
+		// a comment with text was maybe the newest, so last_comment is
+		// worked out again.
+		$less = function($column, $by) {
+			return $by ? "$column = IF($column > 0, $column - 1, 0)" : "$column = $column";
+		};
+		$text = $row["comment"] !== "";
+		tmbo_query("UPDATE offensive_count_cache
+		            SET ".$less("comments", $text).",
+		                ".$less("good", $row["vote"] == "this is good").",
+		                ".$less("bad", $row["vote"] == "this is bad").",
+		                ".$less("tmbo", $row["offensive"] == 1).",
+		                ".$less("repost", $row["repost"] == 1).
+		                ($text ? ", last_comment = (SELECT MAX(timestamp) FROM offensive_comments
+		                                           WHERE fileid = $fileid AND comment <> '')" : "")."
+		            WHERE threadid = $fileid");
+
+		// a subscriber whose first unread comment this was starts at the
+		// next one with text, or has nothing unread
+		tmbo_query("UPDATE offensive_subscriptions
+		            SET commentid = (SELECT MIN(id) FROM offensive_comments
+		                             WHERE fileid = $fileid AND id > $id AND comment <> '')
+		            WHERE fileid = $fileid AND commentid = $id");
+		tmbo_query("DELETE FROM offensive_mentions WHERE commentid = $id");
+		tmbo_query("DELETE FROM offensive_comment_revisions WHERE commentid = $id");
+		tmbo_query("COMMIT");
+
+		commentEditSessionEnd($id, $current);
+		Comment::forget($id);
+
+		// search drops it too. search only shows comments that are still in
+		// offensive_comments, so if this fails nothing shows, a page of
+		// results is just one short.
+		if($text) {
+			require_once("offensive/assets/commentSearch.inc");
+			try {
+				commentSearchDb()->exec("DELETE FROM comments WHERE id = $id");
+			} catch(Throwable $e) {
+				trigger_error("comment search: ".$e->getMessage(), E_USER_NOTICE);
+			}
+		}
+
+		publishChange("commentdelete", $channels, array("id" => $id, "fileid" => $fileid));
+		return true;
+	}
+
+	/*
 	 * the text and vote of comment $args["id"] over time, oldest first, each
 	 * as array(revision, timestamp, comment, vote, html, diff). vote is null
 	 * for none. html starts with the vote. diff is what that

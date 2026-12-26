@@ -6,7 +6,9 @@
 	 * (core_begineditcomment()). the editor posts back with the text, which is
 	 * saved (core_editcomment()) and then shown in its thread, the same
 	 * post-redirect-get as posting a comment. a save that's refused shows the
-	 * text again, with a way to post it as a new comment instead.
+	 * text again, with a way to post it as a new comment instead. the editor's
+	 * delete button asks first, then deletes the comment (core_deletecomment())
+	 * and shows the thread where it was.
 	 * offensive/js/commentedit.js does all of this in place instead.
 	 */
 	require_once("admin/mysqlConnectionInfo.inc");
@@ -20,7 +22,7 @@
 	}
 
 	function start() {
-		global $editComment, $editData, $editText, $editError;
+		global $editComment, $editData, $editText, $editError, $deleteData;
 		mustLogIn();
 
 		$id = isset($_POST["id"]) ? $_POST["id"] : null;
@@ -41,6 +43,20 @@
 		}
 
 		try {
+			// the editor's delete button asks first. the answer posts
+			// confirm, and the comment goes.
+			if(array_key_exists("delete", $_POST)) {
+				$revision = isset($_POST["revision"]) && is_intger($_POST["revision"]) ? $_POST["revision"] : "";
+				if(array_key_exists("confirm", $_POST)) {
+					$upload = $editComment->upload();
+					core_deletecomment(array("id" => (int)$id, "revision" => $revision));
+					// the thread, where it was
+					header("Location: ".Link::threadComment($upload, (int)$id));
+					exit;
+				}
+				$deleteData = array("revision" => $revision);
+				return;
+			}
 			// the editor posts the text, the vote, or both
 			if(array_key_exists("comment", $_POST) || array_key_exists("vote", $_POST)) {
 				$args = array(
@@ -81,7 +97,7 @@
 	}
 
 	function body() {
-		global $editComment, $editData, $editText, $editError;
+		global $editComment, $editData, $editText, $editError, $deleteData;
 		$comment = $editComment;
 		$upload = $comment->upload();
 ?>
@@ -100,7 +116,16 @@
 		<?php if($editData || !$editError) { ?>
 			<div class="entry"><div class="comment_body"><?= $comment->HTMLcomment() ?></div></div>
 		<?php } ?>
-		<?php if($editData) { ?>
+		<?php if($deleteData) { ?>
+			<form method="post" action="<?= Link::content("editcomment") ?>" class="comment_editor">
+				<input type="hidden" name="id" value="<?= $comment->id() ?>">
+				<input type="hidden" name="revision" value="<?= htmlEscape($deleteData["revision"]) ?>">
+				<input type="hidden" name="csrf" value="<?= htmlEscape(csrfToken()) ?>">
+				<input type="hidden" name="delete" value="1">
+				<p>delete this comment<?= $comment->vote() ? " and its vote" : "" ?>? it can't be undone.</p>
+				<p><a href="<?= Link::comment($comment) ?>">cancel</a> <input type="submit" name="confirm" value="delete"></p>
+			</form>
+		<?php } else if($editData) { ?>
 			<form method="post" action="<?= Link::content("editcomment") ?>" id="comment_form" class="comment_editor">
 				<input type="hidden" name="id" value="<?= $comment->id() ?>">
 				<input type="hidden" name="revision" value="<?= (int)$editData["revision"] ?>">
@@ -127,7 +152,8 @@
 					$now = mysqli_fetch_row(tmbo_query("SELECT NOW()"))[0];
 				?>
 				<p>you can save this until <?= date("g:i A", strtotime($now) + (int)$editData["seconds"]) ?>.</p>
-				<p><a href="<?= Link::comment($comment) ?>">cancel</a> <input type="submit" value="save"></p>
+				<?php // save first, so it's what enter submits ?>
+				<p><a href="<?= Link::comment($comment) ?>">cancel</a> <input type="submit" value="save"> <button type="submit" name="delete" value="1" class="linkbutton">delete</button></p>
 			</form>
 		<?php } else if($editText !== null && $editText !== "" && $upload->canComment()) { ?>
 			<p>your text is below. you can post it as a new comment instead.</p>

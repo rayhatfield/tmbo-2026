@@ -472,6 +472,17 @@ p:has(+ .comment_history) {
 			color: var(--orange);
 			background: var(--color-brand-dark);
 		}
+
+		/* delete on a line of its own under the buttons, last so enter is
+			save. asking "yes, delete it" it's bold. */
+		> [name="delete"] {
+			flex-basis: 100%;
+			text-align: end;
+
+			&[data-armed] {
+				font-weight: bold;
+			}
+		}
 	}
 
 	/* on desktop the vote and the buttons share a line, under the text. the

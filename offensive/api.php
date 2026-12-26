@@ -465,6 +465,26 @@
 	}
 
 	/**
+	 * @method deletecomment
+	 * Delete one of your own comments, with its vote and its history.
+	 *
+	 * Accepted while the comment can still be edited (see begineditcomment), or while your edit session for it lasts. Nothing is kept. 403 once it's too late, 409 if the comment was edited somewhere else since the revision you give.
+	 *
+	 * All parameters to this function are processed via the POST method.
+	 *
+	 * @param id integer required The comment to delete.
+	 * @param revision integer optional The revision you saw, as begineditcomment returned it.
+	 * @return true.
+	 */
+	function api_deletecomment() {
+		check_arg("id", "integer", $_POST);
+		check_arg("revision", "integer", $_POST, false);
+		handle_errors();
+
+		send(core_deletecomment($_POST));
+	}
+
+	/**
 	 * @method getcommentrevisions
 	 * The text of a comment over time, oldest first. The last is the current text. Only comments that were edited have more than one.
 	 *

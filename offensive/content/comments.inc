@@ -278,6 +278,11 @@
 					commentEdit.update(comment);
 				});
 
+				// and a delete takes it out
+				socket.on('commentdelete', function(comment) {
+					commentEdit.removed(comment);
+				});
+
 				socket.emit('subscribe', '/uploads/' + threadid);
 
 				// whatever came in between rendering the page and the socket connecting.
@@ -401,7 +406,8 @@
 		$to = $param("to");
 		if($from === null && $to === null && isset($_GET["comment"])) {
 			$target = $param("comment");
-			if($target === null || !$upload->hasComment($target)) {
+			// a deleted comment is gone, but its id still says where it was
+			if($target === null || (!$upload->hasComment($target) && deletedComment($upload) === null)) {
 				return $whole;
 			}
 			$before = intdiv($size, 2);
@@ -508,10 +514,48 @@
 <?php
 	}
 
+	// the comment a link is for (&comment=), if its author deleted it
+	// (core_deletecomment()): it isn't in any thread, and ids are never
+	// used again, so one the table has already handed out was there once.
+	// null otherwise.
+	function deletedComment($upload)
+	{
+		static $deleted = false;
+		if($deleted === false) {
+			$deleted = null;
+			$id = isset($_GET["comment"]) && is_intger($_GET["comment"]) ? (int)$_GET["comment"] : 0;
+			if($id > 0 && !$upload->hasComment($id)) {
+				$row = mysqli_fetch_row(tmbo_query("SELECT (SELECT COUNT(*) FROM offensive_comments WHERE id = $id),
+				                                           (SELECT AUTO_INCREMENT FROM information_schema.TABLES
+				                                            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'offensive_comments')"));
+				if($row[0] == 0 && $id < (int)$row[1]) {
+					$deleted = $id;
+				}
+			}
+		}
+		return $deleted;
+	}
+
+	// stands in for a deleted comment a link was for, where it was, so the
+	// link still lands somewhere and says why it's missing. drawn like the
+	// other rows that stand in for comments. once a page.
+	function deletedCommentRow($upload, $before = null)
+	{
+		static $shown = false;
+		$id = deletedComment($upload);
+		if($shown || $id === null || ($before !== null && $before < $id)) {
+			return;
+		}
+		$shown = true;
+		?><nav class="entry" id="<?= $id ?>" aria-label="deleted comment"><span><span>the comment this link was for has been deleted</span></span></nav>
+<?php
+	}
+
 	// the comments, with a row for each run of votes ($runs, from
 	// voteOnlyRuns()). returns the id of the last one.
 	function renderComments($comments, $runs)
 	{
+		global $upload;
 		$lastcomment = 0;
 		// this page is rendered for the viewer, so comment.inc can show
 		// controls that are only for them, like the edit button
@@ -526,6 +570,7 @@
 			if(strlen($comment->text())) {
 				$collapsible = false;
 			}
+			deletedCommentRow($upload, $comment->id());
 			$lastcomment = $comment->id();
 			require("offensive/templates/comment.inc");
 		}
@@ -632,6 +677,8 @@
 		}
 	// end of "are there any comments"
 	}
+	// newer than any comment shown, or the thread's only one
+	deletedCommentRow($upload);
 	
 		// thumbnail
 		if( $upload->type() != 'topic' && ($upload->type() != "audio" || $upload->thumb())) {
