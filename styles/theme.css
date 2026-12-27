@@ -473,15 +473,11 @@ p:has(+ .comment_history) {
 			background: var(--color-brand-dark);
 		}
 
-		/* delete on a line of its own under the buttons, last so enter is
-			save. asking "yes, delete it" it's bold. */
+		/* delete is last, so enter is save, but shows first, at the start
+			of the line, away from save */
 		> [name="delete"] {
-			flex-basis: 100%;
-			text-align: end;
-
-			&[data-armed] {
-				font-weight: bold;
-			}
+			order: -1;
+			margin-inline-end: auto;
 		}
 	}
 

@@ -220,11 +220,11 @@ const commentEdit = (function() {
 		const left = document.createElement('span');
 		left.className = 'timestamp';
 		left.setAttribute('role', 'timer');
-		// delete comes last, so enter in the form is save (styles/theme.css)
+		// delete comes last, so enter in the form is save, but shows first
+		// (styles/theme.css)
 		const remove = document.createElement('button');
 		remove.type = 'button';
 		remove.name = 'delete';
-		remove.className = 'linkbutton';
 		remove.textContent = 'delete';
 		buttons.append(left, cancel, save, remove);
 		form.append(note, buttons);

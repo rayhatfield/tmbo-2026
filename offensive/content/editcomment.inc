@@ -152,8 +152,8 @@
 					$now = mysqli_fetch_row(tmbo_query("SELECT NOW()"))[0];
 				?>
 				<p>you can save this until <?= date("g:i A", strtotime($now) + (int)$editData["seconds"]) ?>.</p>
-				<?php // save first, so it's what enter submits ?>
-				<p><a href="<?= Link::comment($comment) ?>">cancel</a> <input type="submit" value="save"> <button type="submit" name="delete" value="1" class="linkbutton">delete</button></p>
+				<?php // save first, so it's what enter submits; delete shows first (styles/theme.css) ?>
+				<p><a href="<?= Link::comment($comment) ?>">cancel</a> <input type="submit" value="save"> <button type="submit" name="delete" value="1">delete</button></p>
 			</form>
 		<?php } else if($editText !== null && $editText !== "" && $upload->canComment()) { ?>
 			<p>your text is below. you can post it as a new comment instead.</p>
